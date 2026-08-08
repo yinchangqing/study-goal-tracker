@@ -1,0 +1,2132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>学习目标管理台</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f6fa;--surface:#fff;--surface-alt:#f9fafb;
+  --text:#1a1a2e;--text2:#6b7280;--text3:#9ca3af;
+  --border:#e5e7eb;--border2:#f0f1f3;
+  --primary:#7c3aed;--primary-l:#a78bfa;--primary-bg:#ede9fe;
+  --success:#10b981;--success-bg:#d1fae5;
+  --danger:#ef4444;--danger-bg:#fee2e2;
+  --warning:#f59e0b;--warning-bg:#fef3c7;
+  --rest:#fbbf24;--rest-bg:#fffbeb;
+  --shadow:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+  --shadow-lg:0 8px 25px rgba(0,0,0,.08);
+  --r:14px;--r-s:8px;--r-xs:6px;
+  --sidebar-w:220px;
+}
+html{font-size:16px;-webkit-text-size-adjust:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;background:var(--bg);color:var(--text);line-height:1.5;min-height:100vh;overflow-x:hidden}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,textarea,select{font-family:inherit;font-size:16px;color:var(--text);outline:none}
+input[type=number]{-moz-appearance:textfield}
+input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+
+/* === Layout === */
+.app{display:flex;min-height:100vh}
+.sidebar{width:var(--sidebar-w);background:var(--surface);border-right:1px solid var(--border);position:fixed;top:0;left:0;bottom:0;display:flex;flex-direction:column;padding:20px 0;z-index:100}
+.sidebar-logo{padding:0 20px 20px;font-size:18px;font-weight:700;color:var(--primary);display:flex;align-items:center;gap:8px}
+.sidebar-logo svg{width:24px;height:24px;flex-shrink:0}
+.sidebar-nav{flex:1;display:flex;flex-direction:column;gap:2px;padding:0 12px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:var(--r-s);font-size:14px;color:var(--text2);transition:.15s;font-weight:500;cursor:pointer}
+.nav-item svg{width:20px;height:20px;flex-shrink:0}
+.nav-item:hover{background:var(--surface-alt)}
+.nav-item.active{background:var(--primary-bg);color:var(--primary)}
+.sidebar-foot{padding:12px 20px;font-size:12px;color:var(--text3)}
+
+.main{flex:1;margin-left:var(--sidebar-w);padding:24px 28px;max-width:1200px}
+
+.top-nav{display:none;position:fixed;top:0;left:0;right:0;background:var(--surface);border-bottom:1px solid var(--border);z-index:100;padding:0 16px;align-items:center;justify-content:space-between;height:52px}
+.top-nav-logo{font-size:15px;font-weight:700;color:var(--primary);display:flex;align-items:center;gap:6px}
+.top-nav-logo svg{width:20px;height:20px}
+.top-nav-items{display:flex;gap:2px}
+.top-nav-items .nav-item{padding:8px 12px;font-size:13px}
+
+.bottom-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);z-index:100;padding:6px 0 calc(6px + env(safe-area-inset-bottom));justify-content:space-around}
+.bottom-nav .nav-item{flex-direction:column;gap:2px;padding:4px 8px;font-size:11px;min-width:44px;min-height:44px;justify-content:center;border-radius:var(--r-s)}
+.bottom-nav .nav-item svg{width:22px;height:22px}
+
+.tab-content{display:none;animation:fadeIn .25s ease}
+.tab-content.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* === Backup Banner === */
+.backup-banner{background:linear-gradient(90deg,#ede9fe,#fce7f3);border:1px solid var(--primary-bg);border-radius:var(--r);padding:14px 18px;margin-bottom:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.backup-banner svg{width:20px;height:20px;color:var(--primary);flex-shrink:0}
+.backup-banner-text{flex:1;font-size:13px;color:var(--text);min-width:200px}
+
+/* === Buttons === */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 16px;border-radius:var(--r-s);font-size:14px;font-weight:600;transition:.15s;white-space:nowrap;min-height:40px}
+.btn svg{width:16px;height:16px}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:#6d28d9}
+.btn-ghost{background:var(--surface);color:var(--text2);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--surface-alt);color:var(--text)}
+.btn-success{background:var(--success);color:#fff}
+.btn-success:hover{background:#059669}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-danger:hover{background:#dc2626}
+.btn-sm{padding:6px 12px;font-size:13px;min-height:34px}
+.btn-xs{padding:4px 8px;font-size:12px;min-height:28px;border-radius:var(--r-xs)}
+.btn-block{width:100%}
+.btn-icon{padding:8px;min-height:36px;min-width:36px;border-radius:var(--r-xs)}
+.btn-icon svg{width:16px;height:16px}
+
+/* === Cards === */
+.card{background:var(--surface);border-radius:var(--r);padding:16px;box-shadow:var(--shadow);border:1px solid var(--border2)}
+.card-title{font-size:15px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.section-title{font-size:16px;font-weight:700;margin:20px 0 12px;display:flex;align-items:center;gap:8px}
+.section-title:first-child{margin-top:0}
+.section-title .count{font-size:13px;color:var(--text3);font-weight:400}
+
+/* === Goal Card === */
+.goal-card{background:var(--surface);border-radius:var(--r);padding:16px;box-shadow:var(--shadow);border:1px solid var(--border2);border-left:4px solid var(--gc);position:relative;overflow:hidden;transition:.2s}
+.goal-card:hover{box-shadow:var(--shadow-lg)}
+.goal-card.overdue{border-left-color:var(--danger);background:#fff5f5}
+.goal-card.rest{border-left-color:var(--rest);background:var(--rest-bg)}
+.goal-card.broken{border-left-color:var(--danger);background:#fff5f5}
+.goal-card.done{border-left-color:var(--success)}
+.goal-card.celebrate::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,#7c3aed,#ec4899,#f59e0b,#10b981,#3b82f6,#7c3aed);background-size:200% 100%;animation:celebrate 2.5s linear infinite}
+@keyframes celebrate{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+
+.gc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:10px}
+.gc-name{font-size:15px;font-weight:700;flex:1}
+.gc-badges{display:flex;gap:4px;flex-shrink:0}
+.gc-actions{display:flex;gap:2px;flex-shrink:0}
+.gc-stats{display:flex;gap:14px;font-size:12px;color:var(--text2);margin-bottom:8px;flex-wrap:wrap}
+.gc-stats span{display:flex;align-items:center;gap:3px}
+.gc-stats svg{width:13px;height:13px}
+.gc-bar{height:6px;background:var(--border);border-radius:3px;overflow:hidden;margin-bottom:10px}
+.gc-bar-fill{height:100%;border-radius:3px;transition:width .4s ease}
+.gc-suggest{font-size:13px;color:var(--text2);margin-bottom:10px}
+.gc-suggest b{color:var(--gc);font-weight:700}
+.gc-checkin{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.gc-checkin input[type=number]{width:80px;padding:7px 10px;border:1px solid var(--border);border-radius:var(--r-xs);font-size:14px}
+.gc-checkin input.minutes{width:100px}
+.gc-plan{margin-top:12px;padding-top:12px;border-top:1px dashed var(--border);font-size:12px}
+.gc-plan-row{margin-bottom:6px}
+.gc-plan-label{color:var(--text3);margin-right:4px}
+.gc-plan-text{color:var(--text)}
+.gc-status-banner{padding:8px 12px;border-radius:var(--r-xs);font-size:12px;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.gc-status-banner svg{width:14px;height:14px;flex-shrink:0}
+.gc-status-banner.overdue{background:var(--danger-bg);color:#991b1b}
+.gc-status-banner.rest{background:var(--rest-bg);color:#92400e}
+.gc-status-banner.broken{background:var(--danger-bg);color:#991b1b}
+.gc-exit-btns{display:flex;gap:6px;margin-top:10px}
+
+/* === Badge === */
+.badge{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600}
+.badge-example{background:var(--primary-bg);color:var(--primary)}
+.badge-done{background:var(--success-bg);color:var(--success)}
+.badge-overdue{background:var(--danger-bg);color:var(--danger)}
+.badge-backfill{background:var(--warning-bg);color:var(--warning)}
+.badge-rest{background:var(--rest-bg);color:#92400e}
+
+/* === Modal === */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;animation:fadeIn .15s ease}
+.modal-box{background:var(--surface);border-radius:var(--r);width:100%;max-width:460px;max-height:90vh;overflow-y:auto;padding:24px;box-shadow:var(--shadow-lg);animation:modalIn .2s ease}
+@keyframes modalIn{from{opacity:0;transform:scale(.95)}to{opacity:1;transform:none}}
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.modal-title{font-size:17px;font-weight:700}
+.modal-close{padding:4px;border-radius:var(--r-xs)}
+.modal-close svg{width:20px;height:20px;color:var(--text3)}
+.modal-body{margin-bottom:20px}
+.modal-foot{display:flex;gap:8px;justify-content:flex-end}
+
+/* === Form === */
+.form-group{margin-bottom:16px}
+.form-label{display:block;font-size:13px;font-weight:600;color:var(--text2);margin-bottom:6px}
+.form-input,.form-select,.form-textarea{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-s);font-size:15px;background:var(--surface);transition:.15s}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-bg)}
+.form-textarea{resize:vertical;min-height:60px;font-family:inherit}
+.form-row{display:flex;gap:10px}
+.form-row .form-group{flex:1}
+.form-hint{font-size:12px;color:var(--text3);margin-top:4px}
+.color-picker{display:flex;gap:8px;flex-wrap:wrap}
+.color-dot{width:32px;height:32px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:.15s;position:relative}
+.color-dot.selected{border-color:var(--text)}
+.color-dot svg{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:16px;height:16px;color:#fff;opacity:0}
+.color-dot.selected svg{opacity:1}
+
+/* === Dashboard === */
+.dash-goal{background:var(--surface);border-radius:var(--r);padding:18px;box-shadow:var(--shadow);border:1px solid var(--border2);border-top:4px solid var(--gc);margin-bottom:16px;position:relative;overflow:hidden}
+.dash-goal.celebrate::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,#7c3aed,#ec4899,#f59e0b,#10b981,#3b82f6,#7c3aed);background-size:200% 100%;animation:celebrate 2.5s linear infinite}
+.dash-head{display:flex;align-items:center;gap:16px;margin-bottom:14px}
+.dash-ring{flex-shrink:0}
+.dash-info{flex:1;min-width:0}
+.dash-name{font-size:16px;font-weight:700;margin-bottom:4px}
+.dash-meta{font-size:12px;color:var(--text2)}
+.dash-actions{display:flex;gap:4px;flex-shrink:0}
+.dash-stats{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.dash-stat{flex:1;min-width:90px;background:var(--surface-alt);border-radius:var(--r-s);padding:10px 12px;text-align:center}
+.dash-stat-val{font-size:18px;font-weight:700;color:var(--gc)}
+.dash-stat-lbl{font-size:11px;color:var(--text3);margin-top:2px}
+.dash-plan{background:var(--surface-alt);border-radius:var(--r-s);padding:12px;margin-bottom:14px;font-size:13px}
+.dash-plan-row{margin-bottom:4px}
+.dash-plan-row:last-child{margin-bottom:0}
+.dash-plan-lbl{color:var(--text3);font-weight:600;margin-right:4px}
+.dash-records{font-size:13px}
+.dash-records-title{font-weight:600;margin-bottom:8px;font-size:13px}
+.record-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border2)}
+.record-row:last-child{border-bottom:none}
+.record-date{color:var(--text2);font-size:12px;width:72px;flex-shrink:0}
+.record-amt{font-weight:600;font-size:13px;flex:1}
+.record-mins{color:var(--text3);font-size:12px}
+.record-del{padding:2px;min-height:24px;min-width:24px;opacity:.5}
+.record-del:hover{opacity:1;color:var(--danger)}
+.record-del svg{width:14px;height:14px}
+
+/* === Chart === */
+.chart-wrap{background:var(--surface);border-radius:var(--r);padding:16px;box-shadow:var(--shadow);border:1px solid var(--border2);margin-bottom:16px;overflow-x:auto}
+.chart-title{font-size:14px;font-weight:700;margin-bottom:12px}
+.chart-svg{display:block;width:100%;min-width:500px;height:auto}
+.chart-legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:12px}
+.chart-legend-item{display:flex;align-items:center;gap:4px}
+.chart-legend-dot{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+
+/* === Weekly === */
+.week-nav{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.week-nav-period{font-size:15px;font-weight:700;flex:1;text-align:center;min-width:180px}
+.week-stats{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.week-stat{flex:1;min-width:100px;background:var(--surface);border-radius:var(--r);padding:14px;box-shadow:var(--shadow);border:1px solid var(--border2);text-align:center}
+.week-stat-val{font-size:20px;font-weight:700;color:var(--primary)}
+.week-stat-lbl{font-size:12px;color:var(--text3);margin-top:2px}
+.week-stat-change{font-size:11px;margin-top:4px;font-weight:600}
+.week-stat-change.up{color:var(--success)}
+.week-stat-change.down{color:var(--danger)}
+.week-stat-change.flat{color:var(--text3)}
+.week-breakdown{background:var(--surface);border-radius:var(--r);padding:16px;box-shadow:var(--shadow);border:1px solid var(--border2);margin-bottom:16px}
+.breakdown-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border2);font-size:13px}
+.breakdown-row:last-child{border-bottom:none}
+.breakdown-dot{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+.breakdown-name{flex:1;font-weight:500}
+.breakdown-amt{color:var(--text2)}
+.week-fields{background:var(--surface);border-radius:var(--r);padding:16px;box-shadow:var(--shadow);border:1px solid var(--border2);margin-bottom:16px}
+.week-field{margin-bottom:14px}
+.week-field:last-child{margin-bottom:0}
+.week-field-lbl{font-size:13px;font-weight:700;margin-bottom:6px;display:flex;align-items:center;gap:4px}
+.week-field-lbl svg{width:14px;height:14px;color:var(--primary)}
+.week-field textarea{width:100%;padding:10px;border:1px solid var(--border);border-radius:var(--r-s);font-size:14px;resize:vertical;min-height:50px;font-family:inherit}
+.week-actions{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.report-output{background:var(--surface-alt);border-radius:var(--r-s);padding:14px;font-size:13px;line-height:1.7;white-space:pre-wrap;word-break:break-all;border:1px solid var(--border);margin-bottom:8px}
+
+/* === Settings === */
+.settings-section{background:var(--surface);border-radius:var(--r);padding:16px;box-shadow:var(--shadow);border:1px solid var(--border2);margin-bottom:16px}
+.settings-title{font-size:15px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.settings-title svg{width:18px;height:18px;color:var(--primary)}
+.settings-desc{font-size:13px;color:var(--text2);margin-bottom:12px;line-height:1.6}
+.settings-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--border2)}
+.settings-row:last-child{border-bottom:none}
+.settings-row-lbl{font-size:14px;font-weight:500}
+.settings-row-desc{font-size:12px;color:var(--text3);margin-top:2px}
+.pwa-steps{counter-reset:step;list-style:none;padding:0}
+.pwa-steps li{padding:10px 0 10px 36px;position:relative;font-size:13px;color:var(--text);border-bottom:1px solid var(--border2)}
+.pwa-steps li:last-child{border-bottom:none}
+.pwa-steps li::before{counter-increment:step;content:counter(step);position:absolute;left:0;top:8px;width:24px;height:24px;background:var(--primary);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+
+/* === Toast === */
+.toast-wrap{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:2000;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{padding:10px 20px;border-radius:var(--r-s);font-size:14px;font-weight:500;box-shadow:var(--shadow-lg);animation:toastIn .25s ease;pointer-events:auto}
+.toast-success{background:var(--success);color:#fff}
+.toast-error{background:var(--danger);color:#fff}
+.toast-info{background:var(--text);color:#fff}
+@keyframes toastIn{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:none}}
+
+/* === Responsive === */
+@media(max-width:1023px){
+  .sidebar{display:none}
+  .top-nav{display:flex}
+  .main{margin-left:0;margin-top:52px;padding:16px}
+  .dash-stats .dash-stat{min-width:80px}
+}
+@media(max-width:767px){
+  .top-nav{display:none}
+  .bottom-nav{display:flex}
+  .main{margin-top:0;margin-bottom:calc(64px + env(safe-area-inset-bottom));padding:12px}
+  .gc-checkin input[type=number]{flex:1;min-width:60px}
+  .dash-head{flex-wrap:wrap}
+  .dash-stats .dash-stat{flex:1 1 calc(50% - 4px);min-width:0}
+  .week-stat{flex:1 1 calc(50% - 4px);min-width:0}
+  .modal-box{padding:18px}
+  .form-row{flex-direction:column}
+  .goal-card{padding:14px}
+  .btn{font-size:14px}
+  .gc-stats{gap:10px;font-size:11px}
+}
+
+/* === Misc === */
+.empty{text-align:center;padding:40px 20px;color:var(--text3);font-size:14px}
+.empty svg{width:48px;height:48px;margin-bottom:12px;opacity:.3}
+.flex-gap-8{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mt-12{margin-top:12px}
+.mt-16{margin-top:16px}
+.text-sm{font-size:13px}
+.text-xs{font-size:12px}
+.text-2{color:var(--text2)}
+.text-3{color:var(--text3)}
+.text-danger{color:var(--danger)}
+.text-success{color:var(--success)}
+.text-warning{color:var(--warning)}
+.font-bold{font-weight:700}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Sidebar (Desktop) -->
+  <nav class="sidebar">
+    <div class="sidebar-logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+      <span>学习目标管理台</span>
+    </div>
+    <div class="sidebar-nav" id="navContainer"></div>
+    <div class="sidebar-foot">v1.0 · 数据本地存储</div>
+  </nav>
+
+  <!-- Top Nav (Tablet) -->
+  <nav class="top-nav">
+    <div class="top-nav-logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+      <span>学习目标台</span>
+    </div>
+    <div class="top-nav-items" id="topNavItems"></div>
+  </nav>
+
+  <!-- Main -->
+  <main class="main">
+    <div id="backupBannerWrap"></div>
+    <div id="tabContent"></div>
+  </main>
+
+  <!-- Bottom Nav (Mobile) -->
+  <nav class="bottom-nav" id="bottomNav"></nav>
+</div>
+
+<!-- Modal & Toast containers -->
+<div id="modalRoot"></div>
+<div class="toast-wrap" id="toastRoot"></div>
+
+<script>
+// =====================================================
+// Section 1: Storage
+// =====================================================
+var ST = {
+  goals: 'wb_lgm_goals',
+  records: 'wb_lgm_records',
+  weekly: 'wb_lgm_weekly',
+  reviews: 'wb_lgm_reviews',
+  version: 'wb_lgm_version'
+};
+
+function load(key, def) {
+  try {
+    var v = localStorage.getItem(key);
+    return v ? JSON.parse(v) : def;
+  } catch(e) { return def; }
+}
+function save(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch(e) {}
+}
+function saveAll() {
+  save(ST.goals, state.goals);
+  save(ST.records, state.records);
+  save(ST.weekly, state.weekly);
+  save(ST.reviews, state.reviews);
+}
+
+// =====================================================
+// Section 2: State
+// =====================================================
+var state = {
+  goals: load(ST.goals, null),
+  records: load(ST.records, null),
+  weekly: load(ST.weekly, {}),
+  reviews: load(ST.reviews, []),
+  activeTab: 'today',
+  weekOffset: 0
+};
+var DATA_VERSION = 1;
+
+// =====================================================
+// Section 3: Colors
+// =====================================================
+var COLORS = {
+  purple: { main:'#7c3aed', light:'#ede9fe' },
+  teal:   { main:'#0d9488', light:'#ccfbf1' },
+  orange: { main:'#ea580c', light:'#fed7aa' },
+  blue:   { main:'#2563eb', light:'#dbeafe' },
+  pink:   { main:'#db2777', light:'#fce7f3' },
+  green:  { main:'#16a34a', light:'#dcfce7' }
+};
+var COLOR_KEYS = Object.keys(COLORS);
+
+// =====================================================
+// Section 4: Icons (inline SVG)
+// =====================================================
+var IC = {
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+  edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>',
+  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14a2 2 0 01-2 2H9a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a2 2 0 012-2h2a2 2 0 012 2v2"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+  close:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+  download:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+  upload:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
+  today:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/></svg>',
+  chart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="3" y1="20" x2="21" y2="20"/></svg>',
+  report:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>',
+  settings:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>',
+  flame:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0011 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 11-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 002.5 2.5z"/></svg>',
+  target:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>',
+  alert:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+  clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+  calendar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+  coffee:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 010 8h-1"/><path d="M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>',
+  trendUp:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>',
+  save:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>',
+  copy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>',
+  prev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>',
+  next:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>',
+  flag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>',
+  book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>',
+  arrowLeft:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>',
+  refresh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>',
+  shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+  note:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>'
+};
+
+// =====================================================
+// Section 5: Date Utilities
+// =====================================================
+function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+function fmtDate(d) {
+  if (typeof d === 'string') return d;
+  return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate());
+}
+function parseDate(s) {
+  var parts = s.split('-');
+  return new Date(parseInt(parts[0]), parseInt(parts[1])-1, parseInt(parts[2]));
+}
+function todayStr() { return fmtDate(new Date()); }
+function yesterdayStr() {
+  var d = new Date(); d.setDate(d.getDate()-1);
+  return fmtDate(d);
+}
+function daysBetween(d1, d2) {
+  var a = typeof d1 === 'string' ? parseDate(d1) : new Date(d1);
+  var b = typeof d2 === 'string' ? parseDate(d2) : new Date(d2);
+  a.setHours(0,0,0,0); b.setHours(0,0,0,0);
+  return Math.round((b - a) / 86400000);
+}
+function getMonday(d) {
+  var date = typeof d === 'string' ? parseDate(d) : new Date(d);
+  date.setHours(0,0,0,0);
+  var day = date.getDay();
+  var diff = day === 0 ? -6 : 1 - day;
+  date.setDate(date.getDate() + diff);
+  return date;
+}
+function dateOffset(days) {
+  var d = new Date(); d.setHours(0,0,0,0);
+  d.setDate(d.getDate() + days);
+  return d;
+}
+function shortDate(s) {
+  var parts = s.split('-');
+  return parts[1] + '-' + parts[2];
+}
+function prettyDate(s) {
+  var parts = s.split('-');
+  return parseInt(parts[1]) + '月' + parseInt(parts[2]) + '日';
+}
+
+// =====================================================
+// Section 6: Calculations
+// =====================================================
+function getCompletedAmount(goalId) {
+  return state.records
+    .filter(function(r){ return r.goalId === goalId; })
+    .reduce(function(s, r){ return s + r.amount; }, 0);
+}
+function getRemainingAmount(goal) {
+  return Math.max(0, goal.total - getCompletedAmount(goal.id));
+}
+function getRemainingDays(goal) {
+  return daysBetween(todayStr(), goal.deadline);
+}
+function isOverdue(goal) {
+  var completed = getCompletedAmount(goal.id);
+  if (completed >= goal.total) return false;
+  return getRemainingDays(goal) < 0;
+}
+function getDaysOverdue(goal) {
+  return Math.abs(getRemainingDays(goal));
+}
+function isCompleted(goal) {
+  return getCompletedAmount(goal.id) >= goal.total;
+}
+function getCompletionRate(goal) {
+  var c = getCompletedAmount(goal.id);
+  return goal.total > 0 ? Math.min(100, (c / goal.total * 100)) : 0;
+}
+function getTodaySuggested(goal) {
+  if (isCompleted(goal)) return 0;
+  var remaining = getRemainingAmount(goal);
+  var days = getRemainingDays(goal);
+  if (days <= 0) return remaining;
+  return Math.ceil(remaining / (days + 1));
+}
+function hasTodayRecord(goalId) {
+  var t = todayStr();
+  return state.records.some(function(r){ return r.goalId === goalId && r.date === t; });
+}
+
+// Streak calculation with weekly rest day
+function getStreak(goalId) {
+  var recordDates = {};
+  state.records.forEach(function(r) {
+    if (r.goalId === goalId) recordDates[r.date] = true;
+  });
+  
+  var streak = 0;
+  var restedWeeks = {};
+  var today = new Date(); today.setHours(0,0,0,0);
+  var date = new Date(today);
+  var safety = 0;
+  
+  // If today has no record, skip today (day not over)
+  if (!recordDates[fmtDate(date)]) {
+    date.setDate(date.getDate() - 1);
+  }
+  
+  while (safety < 730) {
+    safety++;
+    var dateStr = fmtDate(date);
+    
+    if (recordDates[dateStr]) {
+      streak++;
+    } else {
+      var monday = getMonday(date);
+      var weekKey = fmtDate(monday);
+      
+      if (restedWeeks[weekKey]) {
+        break; // Second miss this week, streak breaks
+      } else {
+        restedWeeks[weekKey] = true; // First miss, rest day
+      }
+    }
+    
+    date.setDate(date.getDate() - 1);
+  }
+  
+  return streak;
+}
+
+// Estimated completion date based on last 7 days
+function getEstimatedDate(goal) {
+  if (isCompleted(goal)) return { date: todayStr(), status: 'done' };
+  
+  var today = new Date(); today.setHours(0,0,0,0);
+  var sevenDaysAgo = fmtDate(dateOffset(-6));
+  var todayStr2 = fmtDate(today);
+  
+  var recentRecords = state.records.filter(function(r) {
+    return r.goalId === goal.id && r.date >= sevenDaysAgo && r.date <= todayStr2;
+  });
+  
+  // Need at least 2 distinct days with records
+  var distinctDays = {};
+  recentRecords.forEach(function(r){ distinctDays[r.date] = true; });
+  var dayCount = Object.keys(distinctDays).length;
+  
+  if (dayCount < 2) return { date: null, status: 'insufficient' };
+  
+  var total7 = recentRecords.reduce(function(s, r){ return s + r.amount; }, 0);
+  var dailySpeed = total7 / 7;
+  
+  if (dailySpeed <= 0) return { date: null, status: 'insufficient' };
+  
+  var remaining = getRemainingAmount(goal);
+  var daysToFinish = Math.ceil(remaining / dailySpeed);
+  var estDate = new Date(today);
+  estDate.setDate(estDate.getDate() + daysToFinish);
+  
+  var deadlineDate = parseDate(goal.deadline);
+  var diff = daysBetween(fmtDate(estDate), goal.deadline);
+  
+  if (diff > 0) return { date: fmtDate(estDate), status: 'ahead', diff: diff };
+  if (diff < 0) return { date: fmtDate(estDate), status: 'behind', diff: Math.abs(diff) };
+  return { date: fmtDate(estDate), status: 'ontrack', diff: 0 };
+}
+
+// Check if yesterday was missed
+function isYesterdayMissed(goalId) {
+  var y = yesterdayStr();
+  return !state.records.some(function(r){ return r.goalId === goalId && r.date === y; });
+}
+
+// Get miss type for yesterday: 'rest' (first miss) or 'broken' (second+ miss)
+function getMissType(goalId) {
+  var y = dateOffset(-1);
+  var monday = getMonday(y);
+  var recordDates = {};
+  state.records.forEach(function(r) {
+    if (r.goalId === goalId) recordDates[r.date] = true;
+  });
+  
+  var missed = 0;
+  var d = new Date(monday);
+  var end = new Date(y);
+  while (d <= end) {
+    if (!recordDates[fmtDate(d)]) missed++;
+    d.setDate(d.getDate() + 1);
+  }
+  
+  return missed <= 1 ? 'rest' : 'broken';
+}
+
+// Get today's tasks (overdue, broken, rest, pending)
+function getTodaysTasks() {
+  var tasks = [];
+  state.goals.forEach(function(goal) {
+    if (isCompleted(goal)) return;
+    if (isOverdue(goal)) {
+      tasks.push({ goal: goal, type: 'overdue', sort: 0 });
+    } else if (isYesterdayMissed(goal.id)) {
+      var mt = getMissType(goal.id);
+      tasks.push({ goal: goal, type: mt, sort: mt === 'broken' ? 1 : 2 });
+    } else if (!hasTodayRecord(goal.id)) {
+      tasks.push({ goal: goal, type: 'pending', sort: 3 });
+    }
+  });
+  tasks.sort(function(a, b){ return a.sort - b.sort; });
+  return tasks;
+}
+
+// =====================================================
+// Section 7: Rendering
+// =====================================================
+function render() {
+  renderNav();
+  renderBackupBanner();
+  renderTab();
+}
+
+function renderNav() {
+  var items = [
+    { id:'today', label:'今日', icon:IC.today },
+    { id:'dashboard', label:'看板', icon:IC.chart },
+    { id:'weekly', label:'周报', icon:IC.report },
+    { id:'review', label:'复盘', icon:IC.note },
+    { id:'settings', label:'我的', icon:IC.settings }
+  ];
+  var html = items.map(function(it) {
+    return '<div class="nav-item ' + (state.activeTab === it.id ? 'active' : '') + '" data-tab="' + it.id + '">' + it.icon + '<span>' + it.label + '</span></div>';
+  }).join('');
+  
+  document.getElementById('navContainer').innerHTML = html;
+  document.getElementById('topNavItems').innerHTML = html;
+  document.getElementById('bottomNav').innerHTML = html;
+}
+
+function renderBackupBanner() {
+  var wrap = document.getElementById('backupBannerWrap');
+  if (state.records.length >= 20) {
+    wrap.innerHTML = '<div class="backup-banner">' + IC.shield +
+      '<div class="backup-banner-text">数据已积累 ' + state.records.length + ' 条打卡记录，建议导出备份以防丢失。</div>' +
+      '<button class="btn btn-primary btn-sm" data-action="export-json">' + IC.download + ' 导出备份</button></div>';
+  } else {
+    wrap.innerHTML = '';
+  }
+}
+
+function renderTab() {
+  var c = document.getElementById('tabContent');
+  if (state.activeTab === 'today') c.innerHTML = renderToday();
+  else if (state.activeTab === 'dashboard') c.innerHTML = renderDashboard();
+  else if (state.activeTab === 'weekly') c.innerHTML = renderWeekly();
+  else if (state.activeTab === 'review') c.innerHTML = renderReview();
+  else if (state.activeTab === 'settings') c.innerHTML = renderSettings();
+}
+
+// === Today Tab ===
+function renderToday() {
+  var html = '';
+  
+  // New goal button (top)
+  html += '<div style="margin-bottom:16px"><button class="btn btn-primary btn-block" data-action="new-goal">' + IC.plus + ' 新建学习目标</button></div>';
+  
+  // Today's tasks
+  var tasks = getTodaysTasks();
+  if (tasks.length > 0) {
+    html += '<div class="section-title">' + IC.alert + ' 今天要处理 <span class="count">' + tasks.length + ' 项</span></div>';
+    html += '<div style="display:grid;gap:12px;margin-bottom:20px">';
+    tasks.forEach(function(t) {
+      html += renderTaskCard(t);
+    });
+    html += '</div>';
+  }
+  
+  // All goals
+  var activeGoals = state.goals.filter(function(g){ return !isCompleted(g); });
+  var doneGoals = state.goals.filter(function(g){ return isCompleted(g); });
+  
+  if (activeGoals.length > 0) {
+    html += '<div class="section-title">' + IC.target + ' 学习目标 <span class="count">' + state.goals.length + ' 个</span></div>';
+    html += '<div style="display:grid;gap:12px;margin-bottom:20px">';
+    activeGoals.forEach(function(g) {
+      html += renderGoalCardToday(g);
+    });
+    html += '</div>';
+  }
+  
+  if (doneGoals.length > 0) {
+    html += '<div class="section-title">' + IC.flag + ' 已完成 <span class="count">' + doneGoals.length + ' 个</span></div>';
+    html += '<div style="display:grid;gap:12px;margin-bottom:20px">';
+    doneGoals.forEach(function(g) {
+      html += renderGoalCardToday(g);
+    });
+    html += '</div>';
+  }
+  
+  if (state.goals.length === 0) {
+    html += '<div class="empty">' + IC.target + '<div>还没有学习目标</div><div style="margin-top:8px">点击上方按钮创建第一个目标</div></div>';
+  }
+  
+  // New goal button (bottom)
+  html += '<div style="margin-top:8px"><button class="btn btn-ghost btn-block" data-action="new-goal">' + IC.plus + ' 新建学习目标</button></div>';
+  
+  return html;
+}
+
+function renderTaskCard(t) {
+  var g = t.goal;
+  var c = COLORS[g.color] || COLORS.purple;
+  var cls = '';
+  var banner = '';
+  
+  if (t.type === 'overdue') {
+    cls = 'overdue';
+    var days = getDaysOverdue(g);
+    banner = '<div class="gc-status-banner overdue">' + IC.alert + ' 已逾期 ' + days + ' 天，请尽快打卡或调整计划</div>';
+  } else if (t.type === 'rest') {
+    cls = 'rest';
+    banner = '<div class="gc-status-banner rest">' + IC.coffee + ' 昨日休息日，本周第一次漏打不中断，今天继续加油</div>';
+  } else if (t.type === 'broken') {
+    cls = 'broken';
+    banner = '<div class="gc-status-banner broken">' + IC.alert + ' 昨日第二次漏打，连续中断，今天重新开始</div>';
+  }
+  
+  var html = '<div class="goal-card ' + cls + '" style="--gc:' + c.main + '" data-goal-id="' + g.id + '">';
+  html += banner;
+  html += '<div class="gc-head"><div class="gc-name">' + esc(g.name) + '</div>';
+  html += '<div class="gc-badges">';
+  if (g.isExample) html += '<span class="badge badge-example">示例</span>';
+  html += '</div></div>';
+  
+  var completed = getCompletedAmount(g.id);
+  var rate = getCompletionRate(g);
+  var streak = getStreak(g.id);
+  var remaining = getRemainingAmount(g);
+  var remDays = getRemainingDays(g);
+  
+  html += '<div class="gc-stats">';
+  html += '<span>' + completed + '/' + g.total + ' ' + esc(g.unit) + '</span>';
+  html += '<span>' + rate.toFixed(1) + '%</span>';
+  if (streak > 0) html += '<span>' + IC.flame + ' ' + streak + '天</span>';
+  if (remDays >= 0) html += '<span>' + IC.clock + ' 剩' + (remDays+1) + '天</span>';
+  html += '</div>';
+  
+  html += '<div class="gc-bar"><div class="gc-bar-fill" style="width:' + rate + '%;background:' + c.main + '"></div></div>';
+  
+  var suggested = getTodaySuggested(g);
+  html += '<div class="gc-suggest">今日建议：<b>' + suggested + ' ' + esc(g.unit) + '</b>（剩余 ' + remaining + ' ÷ ' + (remDays >= 0 ? remDays+1 : 1) + ' 天）</div>';
+  
+  if (t.type === 'overdue') {
+    html += '<div class="gc-exit-btns">';
+    html += '<button class="btn btn-danger btn-sm" data-action="quick-checkin-goal" data-goal-id="' + g.id + '">' + IC.check + ' 立即打卡</button>';
+    html += '<button class="btn btn-ghost btn-sm" data-action="edit-goal" data-goal-id="' + g.id + '">' + IC.refresh + ' 调整计划</button>';
+    html += '</div>';
+  } else {
+    html += '<div class="gc-checkin">';
+    html += '<input type="number" value="' + suggested + '" min="0" data-role="quick-amt" data-goal-id="' + g.id + '">';
+    html += '<input type="number" placeholder="分钟（选填）" min="0" class="minutes" data-role="quick-min" data-goal-id="' + g.id + '">';
+    html += '<button class="btn btn-primary btn-sm" data-action="quick-checkin" data-goal-id="' + g.id + '">' + IC.check + ' 打卡</button>';
+    html += '</div>';
+  }
+  
+  if (g.obstacle || g.countermeasure) {
+    html += '<div class="gc-plan">';
+    if (g.obstacle) html += '<div class="gc-plan-row"><span class="gc-plan-label">障碍：</span><span class="gc-plan-text">' + esc(g.obstacle) + '</span></div>';
+    if (g.countermeasure) html += '<div class="gc-plan-row"><span class="gc-plan-label">对策：</span><span class="gc-plan-text">' + esc(g.countermeasure) + '</span></div>';
+    html += '</div>';
+  }
+  
+  html += '</div>';
+  return html;
+}
+
+function renderGoalCardToday(g) {
+  var c = COLORS[g.color] || COLORS.purple;
+  var completed = getCompletedAmount(g.id);
+  var rate = getCompletionRate(g);
+  var streak = getStreak(g.id);
+  var remaining = getRemainingAmount(g);
+  var remDays = getRemainingDays(g);
+  var done = isCompleted(g);
+  var checkedToday = hasTodayRecord(g.id);
+  
+  var cls = '';
+  if (done) cls = 'done celebrate';
+  
+  var html = '<div class="goal-card ' + cls + '" style="--gc:' + c.main + '" data-goal-id="' + g.id + '">';
+  html += '<div class="gc-head"><div class="gc-name">' + esc(g.name) + '</div>';
+  html += '<div class="gc-badges">';
+  if (g.isExample) html += '<span class="badge badge-example">示例</span>';
+  if (done) html += '<span class="badge badge-done">已完成</span>';
+  else if (checkedToday) html += '<span class="badge badge-done">今日已打卡</span>';
+  if (isOverdue(g)) html += '<span class="badge badge-overdue">逾期' + getDaysOverdue(g) + '天</span>';
+  html += '</div>';
+  html += '<div class="gc-actions">';
+  html += '<button class="btn btn-icon" data-action="edit-goal" data-goal-id="' + g.id + '">' + IC.edit + '</button>';
+  html += '<button class="btn btn-icon" data-action="delete-goal" data-goal-id="' + g.id + '">' + IC.trash + '</button>';
+  html += '</div></div>';
+  
+  html += '<div class="gc-stats">';
+  html += '<span>' + completed + '/' + g.total + ' ' + esc(g.unit) + '</span>';
+  html += '<span>' + rate.toFixed(1) + '%</span>';
+  if (streak > 0) html += '<span>' + IC.flame + ' ' + streak + '天</span>';
+  if (!done && remDays >= 0) html += '<span>' + IC.clock + ' 剩' + (remDays+1) + '天</span>';
+  html += '</div>';
+  
+  html += '<div class="gc-bar"><div class="gc-bar-fill" style="width:' + rate + '%;background:' + c.main + '"></div></div>';
+  
+  if (!done && !checkedToday) {
+    var suggested = getTodaySuggested(g);
+    html += '<div class="gc-suggest">今日建议：<b>' + suggested + ' ' + esc(g.unit) + '</b></div>';
+    html += '<div class="gc-checkin">';
+    html += '<input type="number" value="' + suggested + '" min="0" data-role="quick-amt" data-goal-id="' + g.id + '">';
+    html += '<input type="number" placeholder="分钟（选填）" min="0" class="minutes" data-role="quick-min" data-goal-id="' + g.id + '">';
+    html += '<button class="btn btn-primary btn-sm" data-action="quick-checkin" data-goal-id="' + g.id + '">' + IC.check + ' 打卡</button>';
+    html += '<button class="btn btn-ghost btn-sm" data-action="detailed-checkin" data-goal-id="' + g.id + '">详细打卡</button>';
+    html += '</div>';
+  } else if (checkedToday && !done) {
+    var todayRecs = state.records.filter(function(r){ return r.goalId === g.id && r.date === todayStr(); });
+    var todayTotal = todayRecs.reduce(function(s,r){ return s + r.amount; }, 0);
+    var todayMins = todayRecs.reduce(function(s,r){ return s + (r.minutes||0); }, 0);
+    html += '<div class="gc-suggest">今日已打卡：<b>' + todayTotal + ' ' + esc(g.unit) + '</b>';
+    if (todayMins > 0) html += ' · ' + todayMins + ' 分钟';
+    html += '</div>';
+    html += '<div class="gc-checkin">';
+    html += '<button class="btn btn-ghost btn-sm" data-action="detailed-checkin" data-goal-id="' + g.id + '">' + IC.plus + ' 追加打卡</button>';
+    html += '</div>';
+  } else if (done) {
+    html += '<div class="gc-suggest text-success font-bold">已完成全部 ' + g.total + ' ' + esc(g.unit) + '</div>';
+  }
+  
+  if (g.obstacle || g.countermeasure) {
+    html += '<div class="gc-plan">';
+    if (g.obstacle) html += '<div class="gc-plan-row"><span class="gc-plan-label">障碍：</span><span class="gc-plan-text">' + esc(g.obstacle) + '</span></div>';
+    if (g.countermeasure) html += '<div class="gc-plan-row"><span class="gc-plan-label">对策：</span><span class="gc-plan-text">' + esc(g.countermeasure) + '</span></div>';
+    html += '</div>';
+  }
+  
+  html += '</div>';
+  return html;
+}
+
+// === Dashboard Tab ===
+function renderDashboard() {
+  var html = '';
+  
+  if (state.goals.length === 0) {
+    return '<div class="empty">' + IC.chart + '<div>还没有目标数据</div></div>';
+  }
+  
+  state.goals.forEach(function(g) {
+    html += renderDashGoal(g);
+  });
+  
+  // Stacked bar chart
+  html += renderChart();
+  
+  return html;
+}
+
+function renderDashGoal(g) {
+  var c = COLORS[g.color] || COLORS.purple;
+  var completed = getCompletedAmount(g.id);
+  var rate = getCompletionRate(g);
+  var streak = getStreak(g.id);
+  var done = isCompleted(g);
+  var est = getEstimatedDate(g);
+  
+  var cls = done ? 'celebrate' : '';
+  var html = '<div class="dash-goal ' + cls + '" style="--gc:' + c.main + '" data-goal-id="' + g.id + '">';
+  
+  // Header with ring
+  html += '<div class="dash-head">';
+  html += '<div class="dash-ring">' + renderRing(rate, c.main, 56) + '</div>';
+  html += '<div class="dash-info">';
+  html += '<div class="dash-name">' + esc(g.name) + ' ';
+  if (g.isExample) html += '<span class="badge badge-example">示例</span>';
+  if (done) html += '<span class="badge badge-done">已完成</span>';
+  html += '</div>';
+  html += '<div class="dash-meta">' + completed + '/' + g.total + ' ' + esc(g.unit) + ' · 截止 ' + prettyDate(g.deadline);
+  if (isOverdue(g)) html += ' · <span class="text-danger">逾期' + getDaysOverdue(g) + '天</span>';
+  html += '</div>';
+  html += '</div>';
+  html += '<div class="dash-actions">';
+  html += '<button class="btn btn-icon" data-action="edit-goal" data-goal-id="' + g.id + '">' + IC.edit + '</button>';
+  html += '<button class="btn btn-icon" data-action="delete-goal" data-goal-id="' + g.id + '">' + IC.trash + '</button>';
+  html += '</div>';
+  html += '</div>';
+  
+  // 3 core stats
+  html += '<div class="dash-stats">';
+  html += '<div class="dash-stat"><div class="dash-stat-val">' + rate.toFixed(1) + '%</div><div class="dash-stat-lbl">完成率</div></div>';
+  html += '<div class="dash-stat"><div class="dash-stat-val">' + streak + ' 天</div><div class="dash-stat-lbl">连续打卡</div></div>';
+  var estVal = '';
+  if (est.status === 'done') estVal = '已完成';
+  else if (est.status === 'insufficient') estVal = '暂无推算';
+  else estVal = prettyDate(est.date);
+  var estLbl = '预计完成';
+  if (est.status === 'ahead') estLbl = '提前' + est.diff + '天';
+  else if (est.status === 'behind') estLbl = '拖后' + est.diff + '天';
+  else if (est.status === 'ontrack') estLbl = '按计划';
+  else if (est.status === 'insufficient') estLbl = '样本不足';
+  else if (est.status === 'done') estLbl = '已完成';
+  html += '<div class="dash-stat"><div class="dash-stat-val" style="font-size:14px">' + estVal + '</div><div class="dash-stat-lbl">' + estLbl + '</div></div>';
+  html += '</div>';
+  
+  // Estimated vs deadline detail
+  if (est.status === 'ahead') {
+    html += '<div class="text-sm text-success" style="margin-bottom:10px">' + IC.trendUp + ' 预计 ' + prettyDate(est.date) + ' 完成，比截止日提前 ' + est.diff + ' 天</div>';
+  } else if (est.status === 'behind') {
+    html += '<div class="text-sm text-danger" style="margin-bottom:10px">' + IC.alert + ' 预计 ' + prettyDate(est.date) + ' 完成，比截止日拖后 ' + est.diff + ' 天</div>';
+  } else if (est.status === 'insufficient' && !done) {
+    html += '<div class="text-sm text-3" style="margin-bottom:10px">近 7 天打卡天数不足 2 天，暂无推算</div>';
+  }
+  
+  // Plan
+  if (g.obstacle || g.countermeasure) {
+    html += '<div class="dash-plan">';
+    if (g.obstacle) html += '<div class="dash-plan-row"><span class="dash-plan-lbl">障碍：</span>' + esc(g.obstacle) + '</div>';
+    if (g.countermeasure) html += '<div class="dash-plan-row"><span class="dash-plan-lbl">对策：</span>' + esc(g.countermeasure) + '</div>';
+    html += '</div>';
+  }
+  
+  // Recent records (up to 10)
+  var recs = state.records
+    .filter(function(r){ return r.goalId === g.id; })
+    .sort(function(a,b){ return b.date < a.date ? -1 : b.date > a.date ? 1 : (b.createdAt || '').localeCompare(a.createdAt || ''); })
+    .slice(0, 10);
+  
+  html += '<div class="dash-records">';
+  html += '<div class="dash-records-title">最近记录</div>';
+  if (recs.length === 0) {
+    html += '<div class="text-3 text-sm" style="padding:8px 0">暂无打卡记录</div>';
+  } else {
+    recs.forEach(function(r) {
+      html += '<div class="record-row">';
+      html += '<span class="record-date">' + shortDate(r.date);
+      if (r.isBackfill) html += ' <span class="badge badge-backfill">补</span>';
+      html += '</span>';
+      html += '<span class="record-amt">' + r.amount + ' ' + esc(g.unit) + '</span>';
+      if (r.minutes) html += '<span class="record-mins">' + r.minutes + '分钟</span>';
+      html += '<button class="btn btn-icon record-del" data-action="delete-record" data-record-id="' + r.id + '">' + IC.trash + '</button>';
+      html += '</div>';
+    });
+  }
+  html += '</div>';
+  
+  html += '</div>';
+  return html;
+}
+
+function renderRing(percent, color, size) {
+  var r = (size - 8) / 2;
+  var circ = 2 * Math.PI * r;
+  var offset = circ * (1 - percent / 100);
+  var id = 'ring_' + Math.random().toString(36).substr(2,6);
+  return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '">' +
+    '<circle cx="' + size/2 + '" cy="' + size/2 + '" r="' + r + '" fill="none" stroke="#e5e7eb" stroke-width="5"/>' +
+    '<circle cx="' + size/2 + '" cy="' + size/2 + '" r="' + r + '" fill="none" stroke="' + color + '" stroke-width="5" stroke-dasharray="' + circ.toFixed(2) + '" stroke-dashoffset="' + offset.toFixed(2) + '" transform="rotate(-90 ' + size/2 + ' ' + size/2 + ')" stroke-linecap="round" style="transition:stroke-dashoffset .5s ease"/>' +
+    '<text x="' + size/2 + '" y="' + size/2 + '" text-anchor="middle" dominant-baseline="central" font-size="' + (size*0.22) + '" font-weight="700" fill="' + color + '">' + Math.round(percent) + '%</text>' +
+    '</svg>';
+}
+
+function renderChart() {
+  var goals = state.goals;
+  var days = [];
+  for (var i = 13; i >= 0; i--) {
+    days.push(fmtDate(dateOffset(-i)));
+  }
+  
+  // For each day, get minutes per goal
+  var dayData = days.map(function(day) {
+    var goalMins = {};
+    goals.forEach(function(g) {
+      var mins = state.records
+        .filter(function(r){ return r.goalId === g.id && r.date === day && r.minutes; })
+        .reduce(function(s, r){ return s + r.minutes; }, 0);
+      if (mins > 0) goalMins[g.id] = mins;
+    });
+    return { day: day, goals: goalMins };
+  });
+  
+  var maxMins = 1;
+  dayData.forEach(function(d) {
+    var total = 0;
+    for (var k in d.goals) total += d.goals[k];
+    if (total > maxMins) maxMins = total;
+  });
+  
+  // Round up maxMins to a nice number
+  var niceMax = Math.ceil(maxMins / 30) * 30;
+  if (niceMax < 30) niceMax = 30;
+  
+  var W = 560, H = 220;
+  var padL = 36, padR = 10, padT = 10, padB = 30;
+  var chartW = W - padL - padR;
+  var chartH = H - padT - padB;
+  var barW = chartW / 14 * 0.6;
+  var gap = chartW / 14;
+  
+  var svg = '<svg class="chart-svg" viewBox="0 0 ' + W + ' ' + H + '">';
+  
+  // Y axis gridlines
+  for (var gi = 0; gi <= 4; gi++) {
+    var y = padT + chartH * (gi / 4);
+    var val = Math.round(niceMax * (1 - gi / 4));
+    svg += '<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" stroke="#f0f1f3" stroke-width="1"/>';
+    svg += '<text x="' + (padL - 4) + '" y="' + (y + 3) + '" text-anchor="end" font-size="10" fill="#9ca3af">' + val + '</text>';
+  }
+  
+  // Bars
+  dayData.forEach(function(d, idx) {
+    var x = padL + idx * gap + (gap - barW) / 2;
+    var yBase = padT + chartH;
+    var hasData = false;
+    
+    goals.forEach(function(g) {
+      if (d.goals[g.id]) {
+        hasData = true;
+        var mins = d.goals[g.id];
+        var h = (mins / niceMax) * chartH;
+        var c = COLORS[g.color] || COLORS.purple;
+        svg += '<rect x="' + x.toFixed(1) + '" y="' + (yBase - h).toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + h.toFixed(1) + '" fill="' + c.main + '" rx="2"><title>' + esc(g.name) + ': ' + mins + '分钟</title></rect>';
+        yBase -= h;
+      }
+    });
+    
+    // X label
+    var label = shortDate(d.day).substring(3); // DD
+    svg += '<text x="' + (x + barW/2).toFixed(1) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="10" fill="#9ca3af">' + label + '</text>';
+    
+    // Today marker
+    if (d.day === todayStr()) {
+      svg += '<text x="' + (x + barW/2).toFixed(1) + '" y="' + (H - 1) + '" text-anchor="middle" font-size="9" fill="#7c3aed" font-weight="600">今</text>';
+    }
+  });
+  
+  svg += '</svg>';
+  
+  var html = '<div class="chart-wrap">';
+  html += '<div class="chart-title">近 14 天投入（分钟）</div>';
+  html += svg;
+  
+  // Legend
+  html += '<div class="chart-legend">';
+  goals.forEach(function(g) {
+    var c = COLORS[g.color] || COLORS.purple;
+    html += '<div class="chart-legend-item"><div class="chart-legend-dot" style="background:' + c.main + '"></div>' + esc(g.name) + '</div>';
+  });
+  html += '</div>';
+  
+  html += '</div>';
+  return html;
+}
+
+// === Weekly Tab ===
+function renderWeekly() {
+  var html = '';
+  
+  var weekStart = getMonday(dateOffset(state.weekOffset * 7));
+  var weekEnd = new Date(weekStart);
+  weekEnd.setDate(weekEnd.getDate() + 6);
+  var ws = fmtDate(weekStart);
+  var we = fmtDate(weekEnd);
+  
+  // Week navigation
+  html += '<div class="week-nav">';
+  html += '<button class="btn btn-ghost btn-icon" data-action="prev-week">' + IC.prev + '</button>';
+  html += '<div class="week-nav-period">' + prettyDate(ws) + ' - ' + prettyDate(we) + '</div>';
+  html += '<button class="btn btn-ghost btn-icon" data-action="next-week">' + IC.next + '</button>';
+  if (state.weekOffset !== 0) {
+    html += '<button class="btn btn-ghost btn-sm" data-action="current-week">本周</button>';
+  }
+  html += '</div>';
+  
+  // Get this week's and last week's data
+  var thisWeek = getWeekSummary(ws, we);
+  var lastWeekStart = new Date(weekStart);
+  lastWeekStart.setDate(lastWeekStart.getDate() - 7);
+  var lastWeekEnd = new Date(lastWeekStart);
+  lastWeekEnd.setDate(lastWeekEnd.getDate() + 6);
+  var lastWeek = getWeekSummary(fmtDate(lastWeekStart), fmtDate(lastWeekEnd));
+  
+  // Summary stats
+  html += '<div class="week-stats">';
+  html += renderWeekStat(thisWeek.totalAmount, lastWeek.totalAmount, '投入总量', '');
+  html += renderWeekStat(thisWeek.checkInDays, lastWeek.checkInDays, '打卡天数', '天');
+  html += renderWeekStat(thisWeek.totalMinutes, lastWeek.totalMinutes, '投入分钟', '分钟');
+  html += '</div>';
+  
+  // Per goal breakdown
+  if (thisWeek.perGoal.length > 0) {
+    html += '<div class="week-breakdown">';
+    html += '<div class="card-title">分目标明细</div>';
+    thisWeek.perGoal.forEach(function(pg) {
+      html += '<div class="breakdown-row">';
+      html += '<div class="breakdown-dot" style="background:' + pg.color + '"></div>';
+      html += '<div class="breakdown-name">' + esc(pg.name) + '</div>';
+      html += '<div class="breakdown-amt">' + pg.amount + ' ' + esc(pg.unit) + ' · ' + pg.days + '天 · ' + pg.minutes + '分钟</div>';
+      html += '</div>';
+    });
+    html += '</div>';
+  }
+  
+  // Reflection fields
+  var wr = state.weekly[ws] || {};
+  html += '<div class="week-fields">';
+  html += '<div class="card-title">周反思</div>';
+  html += renderWeekField('keep', '保持', wr.keep || '');
+  html += renderWeekField('problems', '问题', wr.problems || '');
+  html += renderWeekField('attempts', '尝试', wr.attempts || '');
+  html += renderWeekField('nextPlan', '下周预案', wr.nextPlan || '');
+  html += '</div>';
+  
+  // Actions
+  html += '<div class="week-actions">';
+  html += '<button class="btn btn-primary" data-action="save-weekly" data-week="' + ws + '">' + IC.save + ' 保存周报</button>';
+  html += '<button class="btn btn-ghost" data-action="generate-report" data-week="' + ws + '">' + IC.report + ' 生成周报文本</button>';
+  html += '</div>';
+  
+  html += '<div id="reportOutput" style="display:none">';
+  html += '<div class="report-output" id="reportText"></div>';
+  html += '<button class="btn btn-ghost btn-sm" data-action="copy-report">' + IC.copy + ' 复制到剪贴板</button>';
+  html += '</div>';
+  
+  return html;
+}
+
+function renderWeekStat(current, previous, label, unit) {
+  var change = '';
+  var changeCls = 'flat';
+  if (previous > 0) {
+    var pct = Math.round((current - previous) / previous * 100);
+    if (pct > 0) { change = '+' + pct + '%'; changeCls = 'up'; }
+    else if (pct < 0) { change = pct + '%'; changeCls = 'down'; }
+    else { change = '持平'; changeCls = 'flat'; }
+  } else if (current > 0) {
+    change = '新增'; changeCls = 'up';
+  } else {
+    change = '—'; changeCls = 'flat';
+  }
+  
+  return '<div class="week-stat">' +
+    '<div class="week-stat-val">' + current + (unit ? '<span style="font-size:13px;font-weight:400"> ' + unit + '</span>' : '') + '</div>' +
+    '<div class="week-stat-lbl">' + label + '</div>' +
+    '<div class="week-stat-change ' + changeCls + '">上周 ' + previous + (unit ? unit : '') + ' · ' + change + '</div>' +
+    '</div>';
+}
+
+function renderWeekField(key, label, value) {
+  return '<div class="week-field">' +
+    '<div class="week-field-lbl">' + IC.flag + ' ' + label + '</div>' +
+    '<textarea data-role="week-field" data-field="' + key + '" placeholder="记录本周' + label + '...">' + esc(value) + '</textarea>' +
+    '</div>';
+}
+
+function getWeekSummary(startStr, endStr) {
+  var recs = state.records.filter(function(r) {
+    return r.date >= startStr && r.date <= endStr;
+  });
+  
+  var totalAmount = recs.reduce(function(s, r){ return s + r.amount; }, 0);
+  var totalMinutes = recs.reduce(function(s, r){ return s + (r.minutes || 0); }, 0);
+  var checkInDays = {};
+  recs.forEach(function(r){ checkInDays[r.date] = true; });
+  
+  var perGoal = [];
+  state.goals.forEach(function(g) {
+    var gRecs = recs.filter(function(r){ return r.goalId === g.id; });
+    if (gRecs.length > 0) {
+      var gDays = {};
+      gRecs.forEach(function(r){ gDays[r.date] = true; });
+      perGoal.push({
+        id: g.id,
+        name: g.name,
+        unit: g.unit,
+        color: (COLORS[g.color] || COLORS.purple).main,
+        amount: gRecs.reduce(function(s,r){ return s + r.amount; }, 0),
+        minutes: gRecs.reduce(function(s,r){ return s + (r.minutes||0); }, 0),
+        days: Object.keys(gDays).length
+      });
+    }
+  });
+  
+  return {
+    totalAmount: totalAmount,
+    totalMinutes: totalMinutes,
+    checkInDays: Object.keys(checkInDays).length,
+    perGoal: perGoal
+  };
+}
+
+// === Settings Tab ===
+function renderSettings() {
+  var html = '';
+  
+  // Data management
+  html += '<div class="settings-section">';
+  html += '<div class="settings-title">' + IC.shield + ' 数据管理</div>';
+  html += '<div class="settings-desc">所有数据保存在浏览器本地（localStorage），不会上传到服务器。刷新和关闭页面后不丢失。建议定期导出备份。</div>';
+  html += '<div class="settings-row"><div><div class="settings-row-lbl">导出 JSON 备份</div><div class="settings-row-desc">导出全部目标和打卡记录</div></div>';
+  html += '<button class="btn btn-primary btn-sm" data-action="export-json">' + IC.download + ' 导出</button></div>';
+  html += '<div class="settings-row"><div><div class="settings-row-lbl">导入恢复</div><div class="settings-row-desc">从 JSON 文件恢复数据（将覆盖现有数据）</div></div>';
+  html += '<button class="btn btn-ghost btn-sm" data-action="import-json">' + IC.upload + ' 导入</button></div>';
+  html += '<div class="settings-row"><div><div class="settings-row-lbl">旧版本迁移</div><div class="settings-row-desc">检查并迁移旧版本数据格式</div></div>';
+  html += '<button class="btn btn-ghost btn-sm" data-action="migrate-data">' + IC.refresh + ' 迁移</button></div>';
+  html += '<div class="settings-row"><div><div class="settings-row-lbl">清空示例数据</div><div class="settings-row-desc">仅删除带"示例"标签的目标和记录</div></div>';
+  html += '<button class="btn btn-ghost btn-sm" data-action="clear-examples">清空示例</button></div>';
+  html += '</div>';
+  
+  // Clear all
+  html += '<div class="settings-section">';
+  html += '<div class="settings-title">' + IC.alert + ' 清空全部数据</div>';
+  html += '<div class="settings-desc">输入"清空"二字确认后，将删除所有目标和记录，不可恢复。请先导出备份。</div>';
+  html += '<div class="form-group"><input type="text" class="form-input" id="clearConfirmInput" placeholder=' + '"在此输入 清空"' + ' style="font-size:16px"></div>';
+  html += '<button class="btn btn-danger btn-block" data-action="clear-all">确认清空</button>';
+  html += '</div>';
+  
+  // PWA instructions
+  html += '<div class="settings-section">';
+  html += '<div class="settings-title">' + IC.today + ' 添加到手机主屏幕</div>';
+  html += '<div class="settings-desc">将本页面添加到手机主屏幕，像 APP 一样使用：</div>';
+  html += '<ol class="pwa-steps">';
+  html += '<li>用手机浏览器打开本页面（如需链接，请先部署上线）</li>';
+  html += '<li>点击浏览器底部的分享按钮或右上角菜单</li>';
+  html += '<li>选择"添加到主屏幕"或"添加到桌面"，完成</li>';
+  html += '</ol>';
+  html += '</div>';
+  
+  // About
+  html += '<div class="settings-section">';
+  html += '<div class="settings-title">' + IC.settings + ' 关于</div>';
+  html += '<div class="settings-desc" style="margin-bottom:0">';
+  html += '学习目标管理台 v1.0<br>';
+  html += '目标数：' + state.goals.length + ' · 打卡记录：' + state.records.length + ' 条<br>';
+  html += '数据版本：' + (load(ST.version, 0)) + ' · 存储前缀：wb_lgm_';
+  html += '</div>';
+  html += '</div>';
+  
+  // Deploy button
+  html += '<div style="margin-top:16px">';
+  html += '<button class="btn btn-primary btn-block" data-action="deploy">' + IC.upload + ' 部署到线上（获取手机可访问链接）</button>';
+  html += '</div>';
+  
+  return html;
+}
+
+// =====================================================
+// Section 8: Modals
+// =====================================================
+function showModal(html) {
+  document.getElementById('modalRoot').innerHTML = 
+    '<div class="modal-overlay" data-action="close-modal-bg"><div class="modal-box" onclick="event.stopPropagation()">' + html + '</div></div>';
+}
+
+function closeModal() {
+  document.getElementById('modalRoot').innerHTML = '';
+}
+
+function showGoalModal(goalId) {
+  var g = goalId ? state.goals.find(function(x){ return x.id === goalId; }) : null;
+  var isEdit = !!g;
+  var title = isEdit ? '编辑目标' : '新建学习目标';
+  selectedColor = g ? g.color : 'purple';
+  
+  var colorHtml = COLOR_KEYS.map(function(k) {
+    var c = COLORS[k];
+    var sel = (!isEdit && k === 'purple') || (g && g.color === k);
+    return '<div class="color-dot ' + (sel ? 'selected' : '') + '" data-color="' + k + '" style="background:' + c.main + '">' + IC.check + '</div>';
+  }).join('');
+  
+  var html = '<div class="modal-head"><div class="modal-title">' + title + '</div>';
+  html += '<button class="modal-close" data-action="close-modal">' + IC.close + '</button></div>';
+  html += '<div class="modal-body">';
+  html += '<div class="form-group"><div class="form-label">目标名称</div><input type="text" class="form-input" id="f_name" value="' + (g ? esc(g.name) : '') + '" placeholder="如：背完 2000 个单词"></div>';
+  html += '<div class="form-row"><div class="form-group"><div class="form-label">单位</div><input type="text" class="form-input" id="f_unit" value="' + (g ? esc(g.unit) : '') + '" placeholder="个/页/节"></div>';
+  html += '<div class="form-group"><div class="form-label">总量</div><input type="number" class="form-input" id="f_total" value="' + (g ? g.total : '') + '" placeholder="如 2000" min="1"></div></div>';
+  html += '<div class="form-group"><div class="form-label">截止日期</div><input type="date" class="form-input" id="f_deadline" value="' + (g ? g.deadline : fmtDate(dateOffset(30))) + '"></div>';
+  html += '<div class="form-group"><div class="form-label">配色</div><div class="color-picker" id="colorPicker">' + colorHtml + '</div></div>';
+  html += '<div class="form-group"><div class="form-label">最容易拦住你的障碍（选填）</div><textarea class="form-textarea" id="f_obstacle" placeholder="如：背到后半段容易混形近词">' + (g ? esc(g.obstacle || '') : '') + '</textarea></div>';
+  html += '<div class="form-group"><div class="form-label">"如果它出现，我就……"的对策（选填）</div><textarea class="form-textarea" id="f_countermeasure" placeholder="如：如果出现混淆，就每个词手写造句一个">' + (g ? esc(g.countermeasure || '') : '') + '</textarea></div>';
+  html += '</div>';
+  html += '<div class="modal-foot">';
+  html += '<button class="btn btn-ghost" data-action="close-modal">取消</button>';
+  html += '<button class="btn btn-primary" data-action="save-goal" data-goal-id="' + (g ? g.id : '') + '">' + IC.check + ' 保存</button>';
+  html += '</div>';
+  
+  showModal(html);
+}
+
+function showCheckInModal(goalId) {
+  var g = state.goals.find(function(x){ return x.id === goalId; });
+  if (!g) return;
+  
+  var suggested = getTodaySuggested(g);
+  var minDate = fmtDate(dateOffset(-6));
+  var maxDate = todayStr();
+  
+  var html = '<div class="modal-head"><div class="modal-title">打卡 · ' + esc(g.name) + '</div>';
+  html += '<button class="modal-close" data-action="close-modal">' + IC.close + '</button></div>';
+  html += '<div class="modal-body">';
+  html += '<div class="form-group"><div class="form-label">日期</div><input type="date" class="form-input" id="c_date" value="' + maxDate + '" min="' + minDate + '" max="' + maxDate + '"><div class="form-hint">可选择最近 7 天（含今天），过去日期将标记为补记</div></div>';
+  html += '<div class="form-row"><div class="form-group"><div class="form-label">数量（' + esc(g.unit) + '）</div><input type="number" class="form-input" id="c_amount" value="' + suggested + '" min="0" placeholder="今日建议 ' + suggested + '"></div>';
+  html += '<div class="form-group"><div class="form-label">分钟（选填）</div><input type="number" class="form-input" id="c_minutes" min="0" placeholder="如 30"></div></div>';
+  html += '<div class="form-hint">今日建议量 = 剩余 ' + getRemainingAmount(g) + ' ÷ 剩余 ' + Math.max(1, getRemainingDays(g)+1) + ' 天 = ' + suggested + '</div>';
+  html += '</div>';
+  html += '<div class="modal-foot">';
+  html += '<button class="btn btn-ghost" data-action="close-modal">取消</button>';
+  html += '<button class="btn btn-primary" data-action="confirm-checkin" data-goal-id="' + g.id + '">' + IC.check + ' 打卡</button>';
+  html += '</div>';
+  
+  showModal(html);
+}
+
+function showDeleteGoalModal(goalId) {
+  var g = state.goals.find(function(x){ return x.id === goalId; });
+  if (!g) return;
+  var recCount = state.records.filter(function(r){ return r.goalId === goalId; }).length;
+  
+  var html = '<div class="modal-head"><div class="modal-title">删除目标</div>';
+  html += '<button class="modal-close" data-action="close-modal">' + IC.close + '</button></div>';
+  html += '<div class="modal-body">';
+  html += '<p style="font-size:14px;line-height:1.7">确定要删除「<b>' + esc(g.name) + '</b>」吗？</p>';
+  html += '<p class="text-sm text-2" style="margin-top:8px">相关的 ' + recCount + ' 条打卡记录也会一并删除，此操作不可撤销。</p>';
+  html += '</div>';
+  html += '<div class="modal-foot">';
+  html += '<button class="btn btn-ghost" data-action="close-modal">取消</button>';
+  html += '<button class="btn btn-danger" data-action="confirm-delete-goal" data-goal-id="' + g.id + '">' + IC.trash + ' 删除</button>';
+  html += '</div>';
+  
+  showModal(html);
+}
+
+function showImportConfirm(data) {
+  var html = '<div class="modal-head"><div class="modal-title">导入数据确认</div>';
+  html += '<button class="modal-close" data-action="close-modal">' + IC.close + '</button></div>';
+  html += '<div class="modal-body">';
+  html += '<p style="font-size:14px;line-height:1.7">即将导入：</p>';
+  html += '<ul style="font-size:13px;color:var(--text2);margin:8px 0 8px 20px;line-height:1.8">';
+  html += '<li>目标：' + (data.goals ? data.goals.length : 0) + ' 个</li>';
+  html += '<li>打卡记录：' + (data.records ? data.records.length : 0) + ' 条</li>';
+  html += '</ul>';
+  html += '<div class="badge badge-overdue" style="display:inline-block">⚠ 将覆盖现有全部数据</div>';
+  html += '<p class="text-sm text-2" style="margin-top:8px">建议先导出当前数据作为备份。</p>';
+  html += '</div>';
+  html += '<div class="modal-foot">';
+  html += '<button class="btn btn-ghost" data-action="close-modal">取消</button>';
+  html += '<button class="btn btn-danger" data-action="confirm-import">确认覆盖导入</button>';
+  html += '</div>';
+  
+  showModal(html);
+}
+
+// =====================================================
+// Section 9: Toast
+// =====================================================
+function toast(msg, type) {
+  var el = document.createElement('div');
+  el.className = 'toast toast-' + (type || 'info');
+  el.textContent = msg;
+  document.getElementById('toastRoot').appendChild(el);
+  setTimeout(function(){ el.style.opacity = '0'; el.style.transform = 'translateY(-12px)'; el.style.transition = '.25s'; }, 2200);
+  setTimeout(function(){ el.remove(); }, 2600);
+}
+
+// =====================================================
+// Section 10: Actions
+// =====================================================
+function genId() { return 'g' + Date.now() + Math.random().toString(36).substr(2,4); }
+function genRecId() { return 'r' + Date.now() + Math.random().toString(36).substr(2,4); }
+
+function esc(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function createGoal(data) {
+  var goal = {
+    id: genId(),
+    name: data.name,
+    unit: data.unit,
+    total: parseInt(data.total),
+    deadline: data.deadline,
+    color: data.color || 'purple',
+    obstacle: data.obstacle || '',
+    countermeasure: data.countermeasure || '',
+    createdAt: new Date().toISOString(),
+    isExample: false
+  };
+  state.goals.push(goal);
+  saveAll();
+  render();
+  toast('目标「' + goal.name + '」已创建', 'success');
+}
+
+function updateGoal(id, data) {
+  var g = state.goals.find(function(x){ return x.id === id; });
+  if (!g) return;
+  g.name = data.name;
+  g.unit = data.unit;
+  g.total = parseInt(data.total);
+  g.deadline = data.deadline;
+  g.color = data.color || 'purple';
+  g.obstacle = data.obstacle || '';
+  g.countermeasure = data.countermeasure || '';
+  saveAll();
+  render();
+  toast('目标已更新', 'success');
+}
+
+function deleteGoal(id) {
+  state.goals = state.goals.filter(function(g){ return g.id !== id; });
+  state.records = state.records.filter(function(r){ return r.goalId !== id; });
+  saveAll();
+  render();
+  toast('目标已删除', 'success');
+}
+
+function checkIn(goalId, amount, minutes, date) {
+  var isBackfill = date !== todayStr();
+  var rec = {
+    id: genRecId(),
+    goalId: goalId,
+    date: date,
+    amount: parseInt(amount) || 0,
+    minutes: minutes ? parseInt(minutes) : 0,
+    isBackfill: isBackfill,
+    createdAt: new Date().toISOString()
+  };
+  state.records.push(rec);
+  saveAll();
+  render();
+  
+  var g = state.goals.find(function(x){ return x.id === goalId; });
+  var msg = (isBackfill ? '补记' : '打卡') + '成功：' + rec.amount + ' ' + (g ? g.unit : '');
+  if (rec.minutes) msg += ' · ' + rec.minutes + '分钟';
+  
+  // Check if goal just completed
+  if (g && getCompletedAmount(g.id) >= g.total) {
+    msg += ' · 恭喜完成全部目标！';
+    toast(msg, 'success');
+  } else {
+    toast(msg, 'success');
+  }
+}
+
+function deleteRecord(recId) {
+  state.records = state.records.filter(function(r){ return r.id !== recId; });
+  saveAll();
+  render();
+  toast('记录已删除', 'success');
+}
+
+function exportJSON() {
+  var data = {
+    version: DATA_VERSION,
+    exportDate: new Date().toISOString(),
+    goals: state.goals,
+    records: state.records,
+    weekly: state.weekly,
+    reviews: state.reviews
+  };
+  var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = '学习目标管理台_备份_' + todayStr() + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('已导出 ' + state.goals.length + ' 个目标，' + state.records.length + ' 条记录', 'success');
+}
+
+function importJSON(data) {
+  if (data.goals) state.goals = data.goals;
+  if (data.records) state.records = data.records;
+  if (data.weekly) state.weekly = data.weekly;
+  if (data.reviews) state.reviews = data.reviews;
+  save(ST.version, data.version || 1);
+  saveAll();
+  migrateData();
+  render();
+  toast('导入成功', 'success');
+}
+
+function migrateData() {
+  var v = load(ST.version, 0);
+  var migrated = false;
+  
+  if (v < 1) {
+    // v1: ensure all goals have required fields
+    state.goals.forEach(function(g) {
+      if (g.obstacle === undefined) g.obstacle = '';
+      if (g.countermeasure === undefined) g.countermeasure = '';
+      if (g.isExample === undefined) g.isExample = false;
+    });
+    state.records.forEach(function(r) {
+      if (r.isBackfill === undefined) r.isBackfill = false;
+      if (r.minutes === undefined) r.minutes = 0;
+    });
+    save(ST.version, 1);
+    migrated = true;
+  }
+  
+  if (migrated) {
+    saveAll();
+    toast('数据已迁移到 v1', 'success');
+  } else {
+    toast('已是最新版本', 'info');
+  }
+}
+
+function clearExamples() {
+  var exampleIds = state.goals.filter(function(g){ return g.isExample; }).map(function(g){ return g.id; });
+  state.goals = state.goals.filter(function(g){ return !g.isExample; });
+  state.records = state.records.filter(function(r){ return exampleIds.indexOf(r.goalId) === -1; });
+  state.reviews = state.reviews.filter(function(r){ return !r.isExample; });
+  saveAll();
+  render();
+  toast('示例数据已清空', 'success');
+}
+
+function clearAll() {
+  state.goals = [];
+  state.records = [];
+  state.weekly = {};
+  state.reviews = [];
+  saveAll();
+  render();
+  toast('全部数据已清空', 'success');
+}
+
+function saveWeekly(weekStart) {
+  var fields = document.querySelectorAll('[data-role=week-field]');
+  var wr = state.weekly[weekStart] || {};
+  fields.forEach(function(f) {
+    wr[f.dataset.field] = f.value;
+  });
+  state.weekly[weekStart] = wr;
+  saveAll();
+  toast('周报已保存', 'success');
+}
+
+function generateReport(weekStart) {
+  var weekEnd = fmtDate(parseDate(weekStart).getTime() + 6 * 86400000);
+  var thisWeek = getWeekSummary(weekStart, weekEnd);
+  var lastWeekStart = fmtDate(parseDate(weekStart).getTime() - 7 * 86400000);
+  var lastWeekEnd = fmtDate(parseDate(lastWeekStart).getTime() + 6 * 86400000);
+  var lastWeek = getWeekSummary(lastWeekStart, lastWeekEnd);
+  
+  function changeStr(curr, prev) {
+    if (prev > 0) {
+      var pct = Math.round((curr - prev) / prev * 100);
+      if (pct > 0) return '+' + pct + '%';
+      if (pct < 0) return pct + '%';
+      return '持平';
+    }
+    return curr > 0 ? '新增' : '—';
+  }
+  
+  var wr = state.weekly[weekStart] || {};
+  
+  var text = '【学习周报】' + prettyDate(weekStart) + ' ~ ' + prettyDate(weekEnd) + '\n\n';
+  text += '本周投入：总量 ' + thisWeek.totalAmount + '，打卡 ' + thisWeek.checkInDays + ' 天，累计 ' + thisWeek.totalMinutes + ' 分钟\n';
+  text += '上周对比：总量 ' + changeStr(thisWeek.totalAmount, lastWeek.totalAmount);
+  text += '，打卡天数 ' + changeStr(thisWeek.checkInDays, lastWeek.checkInDays);
+  text += '，分钟 ' + changeStr(thisWeek.totalMinutes, lastWeek.totalMinutes) + '\n';
+  
+  if (thisWeek.perGoal.length > 0) {
+    text += '\n分目标：\n';
+    thisWeek.perGoal.forEach(function(pg) {
+      text += '· ' + pg.name + '：' + pg.amount + ' ' + pg.unit + ' / ' + pg.days + '天 / ' + pg.minutes + '分钟\n';
+    });
+  }
+  
+  text += '\n【保持】\n' + (wr.keep || '（未填写）') + '\n\n';
+  text += '【问题】\n' + (wr.problems || '（未填写）') + '\n\n';
+  text += '【尝试】\n' + (wr.attempts || '（未填写）') + '\n\n';
+  text += '【下周预案】\n' + (wr.nextPlan || '（未填写）') + '\n';
+  
+  document.getElementById('reportOutput').style.display = 'block';
+  document.getElementById('reportText').textContent = text;
+  toast('周报文本已生成', 'success');
+}
+
+// =====================================================
+// Section 10.5: Review (复盘 / 每日发盘)
+// =====================================================
+function renderReview() {
+  var html = '';
+  html += '<div class="section-title" style="flex-wrap:wrap;gap:10px">';
+  html += '<span>复盘 <span class="count">' + state.reviews.length + ' 条</span></span>';
+  html += '<span style="flex:1"></span>';
+  html += '<button class="btn btn-ghost btn-sm" data-action="generate-daily">' + IC.report + ' 生成每日发盘</button>';
+  html += '<button class="btn btn-primary btn-sm" data-action="new-review">' + IC.plus + ' 写复盘</button>';
+  html += '</div>';
+
+  html += '<div id="dailyWrap" class="card" style="display:none;margin-bottom:16px">';
+  html += '<div class="card-title">' + IC.report + ' 每日发盘简报</div>';
+  html += '<div id="dailyText" class="report-output" style="white-space:pre-wrap"></div>';
+  html += '<div class="flex-gap-8 mt-12"><button class="btn btn-ghost btn-sm" data-action="copy-daily">' + IC.copy + ' 复制</button></div>';
+  html += '</div>';
+
+  if (state.reviews.length === 0) {
+    html += '<div class="empty">' + IC.note + '<div>还没有复盘记录。点「写复盘」，用「描述经过 / 分析原因 / 改进措施 / 回测应用」四段式记录今天的学习情况。</div></div>';
+    return html;
+  }
+
+  var sorted = state.reviews.slice().sort(function(a, b) {
+    if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+    return (b.createdAt || '') < (a.createdAt || '') ? -1 : 1;
+  });
+
+  sorted.forEach(function(rv) {
+    var goalName = '';
+    if (rv.goalId) {
+      var g = state.goals.find(function(x) { return x.id === rv.goalId; });
+      if (g) goalName = g.name;
+    }
+    html += '<div class="card" style="margin-bottom:16px">';
+    html += '<div class="gc-head" style="margin-bottom:10px">';
+    html += '<div class="gc-name" style="font-size:15px">' + prettyDate(rv.date) + (rv.isExample ? ' <span class="badge badge-example">示例</span>' : '');
+    if (goalName) html += ' <span class="badge" style="background:var(--primary-bg);color:var(--primary)">' + esc(goalName) + '</span>';
+    html += '</div>';
+    html += '<div class="gc-actions">';
+    html += '<button class="btn btn-icon" data-action="edit-review" data-review-id="' + rv.id + '">' + IC.edit + '</button>';
+    html += '<button class="btn btn-icon" data-action="delete-review" data-review-id="' + rv.id + '">' + IC.trash + '</button>';
+    html += '</div>';
+    html += '</div>';
+    html += reviewSection('描述事情经过', rv.what);
+    html += reviewSection('分析原因', rv.why);
+    html += reviewSection('提出改进措施', rv.fix);
+    html += reviewSection('回测应用', rv.back);
+    html += '</div>';
+  });
+
+  return html;
+}
+
+function reviewSection(label, text) {
+  if (!text) text = '（未填写）';
+  return '<div style="margin-bottom:10px"><div class="form-label" style="margin-bottom:4px">' + label + '</div><div class="text-sm" style="line-height:1.6;white-space:pre-wrap;word-break:break-word">' + esc(text) + '</div></div>';
+}
+
+function showReviewModal(reviewId) {
+  var rv = reviewId ? state.reviews.find(function(x) { return x.id === reviewId; }) : null;
+  var isEdit = !!rv;
+  var dateVal = rv ? rv.date : todayStr();
+  var minD = fmtDate(dateOffset(-6));
+  var maxD = todayStr();
+  var goalOpts = '<option value="">不关联目标</option>' + state.goals.map(function(g) {
+    var sel = (rv && rv.goalId === g.id) ? ' selected' : '';
+    return '<option value="' + g.id + '"' + sel + '>' + esc(g.name) + '</option>';
+  }).join('');
+  var html = '';
+  html += '<div class="modal-overlay" data-action="close-modal-bg"><div class="modal-box">';
+  html += '<div class="modal-head"><div class="modal-title">' + (isEdit ? '编辑复盘' : '写复盘') + '</div><button class="modal-close" data-action="close-modal">' + IC.close + '</button></div>';
+  html += '<div class="modal-body">';
+  html += '<div class="form-row"><div class="form-group" style="flex:1"><div class="form-label">日期</div><input type="date" class="form-input" id="rv_date" value="' + dateVal + '" min="' + minD + '" max="' + maxD + '"><div class="form-hint">可补记最近 6 天</div></div>';
+  html += '<div class="form-group" style="flex:1"><div class="form-label">关联目标（选填）</div><select class="form-select" id="rv_goal">' + goalOpts + '</select></div></div>';
+  html += '<div class="form-group"><div class="form-label">描述事情经过</div><textarea class="form-textarea" id="rv_what" placeholder="今天按计划做了什么？发生了什么？" style="min-height:64px">' + (rv ? esc(rv.what) : '') + '</textarea></div>';
+  html += '<div class="form-group"><div class="form-label">分析原因</div><textarea class="form-textarea" id="rv_why" placeholder="为什么顺利 / 为什么没完成？根因是什么？" style="min-height:64px">' + (rv ? esc(rv.why) : '') + '</textarea></div>';
+  html += '<div class="form-group"><div class="form-label">提出改进措施</div><textarea class="form-textarea" id="rv_fix" placeholder="下一步具体怎么做？" style="min-height:64px">' + (rv ? esc(rv.fix) : '') + '</textarea></div>';
+  html += '<div class="form-group"><div class="form-label">回测应用</div><textarea class="form-textarea" id="rv_back" placeholder="类似情况再出现时，用这条措施回测验证效果" style="min-height:64px">' + (rv ? esc(rv.back) : '') + '</textarea></div>';
+  html += '</div>';
+  html += '<div class="modal-foot"><button class="btn btn-ghost" data-action="close-modal">取消</button><button class="btn btn-primary" data-action="save-review" data-review-id="' + (reviewId || '') + '">' + (isEdit ? '保存' : '保存复盘') + '</button></div>';
+  html += '</div></div>';
+  showModal(html);
+}
+
+function saveReview(reviewId) {
+  var date = document.getElementById('rv_date').value;
+  var goalId = document.getElementById('rv_goal').value || null;
+  var what = document.getElementById('rv_what').value.trim();
+  var why = document.getElementById('rv_why').value.trim();
+  var fix = document.getElementById('rv_fix').value.trim();
+  var back = document.getElementById('rv_back').value.trim();
+  if (!date) { toast('请选择日期', 'error'); return; }
+  if (!what && !why && !fix && !back) { toast('请至少填写一项内容', 'error'); return; }
+  if (reviewId) {
+    var rv = state.reviews.find(function(x) { return x.id === reviewId; });
+    if (rv) { rv.date = date; rv.goalId = goalId; rv.what = what; rv.why = why; rv.fix = fix; rv.back = back; }
+  } else {
+    state.reviews.push({ id: 'rv' + Date.now(), date: date, goalId: goalId, what: what, why: why, fix: fix, back: back, isExample: false, createdAt: new Date().toISOString() });
+  }
+  saveAll();
+  closeModal();
+  render();
+  toast('复盘已保存', 'success');
+}
+
+function showDeleteReviewModal(reviewId) {
+  var html = '';
+  html += '<div class="modal-overlay" data-action="close-modal-bg"><div class="modal-box"><div class="modal-head"><div class="modal-title">删除复盘</div>';
+  html += '<button class="modal-close" data-action="close-modal">' + IC.close + '</button></div>';
+  html += '<div class="modal-body"><p>确定删除这条复盘记录吗？此操作不可撤销。</p></div>';
+  html += '<div class="modal-foot"><button class="btn btn-ghost" data-action="close-modal">取消</button><button class="btn btn-danger" data-action="confirm-delete-review" data-review-id="' + reviewId + '">删除</button></div>';
+  html += '</div></div>';
+  showModal(html);
+}
+
+function deleteReview(reviewId) {
+  state.reviews = state.reviews.filter(function(x) { return x.id !== reviewId; });
+  saveAll();
+  render();
+  toast('复盘已删除', 'success');
+}
+
+function generateDailyBriefing() {
+  var t = todayStr();
+  var text = '【每日发盘】' + prettyDate(t) + '\n\n';
+
+  text += '一、今日计划\n';
+  var active = state.goals.filter(function(g) { return !isCompleted(g); });
+  if (active.length === 0) {
+    text += '· 暂无进行中的目标\n';
+  } else {
+    active.forEach(function(g) {
+      var sugg = getTodaySuggested(g);
+      var rem = getRemainingAmount(g);
+      var remDays = Math.max(1, getRemainingDays(g) + 1);
+      var overdue = isOverdue(g) ? '（逾期' + getDaysOverdue(g) + '天）' : '';
+      text += '· ' + g.name + '：建议 ' + sugg + ' ' + g.unit + '（剩余 ' + rem + ' ÷ ' + remDays + '天）' + overdue + '\n';
+    });
+  }
+
+  text += '\n二、今日复盘\n';
+  var todays = state.reviews.filter(function(r) { return r.date === t; });
+  if (todays.length === 0) {
+    text += '（今天还没写复盘）\n';
+  } else {
+    todays.forEach(function(rv) {
+      var gname = '';
+      if (rv.goalId) { var g = state.goals.find(function(x) { return x.id === rv.goalId; }); if (g) gname = '【' + g.name + '】'; }
+      text += '▸ ' + gname + ' ' + prettyDate(rv.date) + '\n';
+      text += '  经过：' + (rv.what || '—') + '\n';
+      text += '  原因：' + (rv.why || '—') + '\n';
+      text += '  改进：' + (rv.fix || '—') + '\n';
+      text += '  回测：' + (rv.back || '—') + '\n';
+    });
+  }
+
+  text += '\n三、昨日复盘（延续）\n';
+  var y = yesterdayStr();
+  var yrevs = state.reviews.filter(function(r) { return r.date === y; });
+  if (yrevs.length === 0) {
+    text += '（昨日无复盘）\n';
+  } else {
+    yrevs.forEach(function(rv) {
+      var gname = '';
+      if (rv.goalId) { var g = state.goals.find(function(x) { return x.id === rv.goalId; }); if (g) gname = '【' + g.name + '】'; }
+      text += '▸ ' + gname + ' ' + prettyDate(rv.date) + '\n';
+      text += '  改进：' + (rv.fix || '—') + '\n';
+      text += '  回测：' + (rv.back || '—') + '\n';
+    });
+  }
+
+  var wrap = document.getElementById('dailyWrap');
+  if (wrap) {
+    wrap.style.display = 'block';
+    document.getElementById('dailyText').textContent = text;
+  }
+  toast('每日发盘已生成', 'success');
+}
+
+// =====================================================
+// Section 11: Preset Data
+// =====================================================
+function initPresetData() {
+  function d(offset) { return fmtDate(dateOffset(offset)); }
+  function future(days) { return fmtDate(dateOffset(days)); }
+  
+  state.goals = [
+    {
+      id: 'g1', name: '背英语单词', unit: '个', total: 2000, deadline: future(50),
+      color: 'purple',
+      obstacle: '背到后半段容易混形近词',
+      countermeasure: '如果出现混淆，就每个词手写造句一个',
+      createdAt: new Date().toISOString(), isExample: true
+    },
+    {
+      id: 'g2', name: '读《人类简史》', unit: '页', total: 440, deadline: future(35),
+      color: 'teal',
+      obstacle: '晚上容易犯困看不进去',
+      countermeasure: '如果犯困，就改读有声书15分钟替代',
+      createdAt: new Date().toISOString(), isExample: true
+    },
+    {
+      id: 'g3', name: 'Python 入门课', unit: '节', total: 30, deadline: future(30),
+      color: 'orange',
+      obstacle: '',
+      countermeasure: '',
+      createdAt: new Date().toISOString(), isExample: true
+    }
+  ];
+  
+  var now = new Date().toISOString();
+  state.records = [
+    // Goal 1: 背英语单词 - 8 records, on track
+    { id:'r1', goalId:'g1', date:d(0), amount:40, minutes:25, isBackfill:false, createdAt:now },
+    { id:'r2', goalId:'g1', date:d(-1), amount:35, minutes:20, isBackfill:false, createdAt:now },
+    { id:'r3', goalId:'g1', date:d(-2), amount:40, minutes:30, isBackfill:false, createdAt:now },
+    { id:'r4', goalId:'g1', date:d(-3), amount:45, minutes:25, isBackfill:false, createdAt:now },
+    { id:'r5', goalId:'g1', date:d(-4), amount:50, minutes:30, isBackfill:true, createdAt:now },
+    { id:'r6', goalId:'g1', date:d(-5), amount:38, minutes:22, isBackfill:false, createdAt:now },
+    { id:'r7', goalId:'g1', date:d(-6), amount:42, minutes:28, isBackfill:false, createdAt:now },
+    { id:'r8', goalId:'g1', date:d(-7), amount:35, minutes:20, isBackfill:false, createdAt:now },
+    // Goal 2: 读《人类简史》 - 5 records, yesterday missed (rest day)
+    { id:'r9', goalId:'g2', date:d(-2), amount:20, minutes:30, isBackfill:false, createdAt:now },
+    { id:'r10', goalId:'g2', date:d(-3), amount:18, minutes:25, isBackfill:false, createdAt:now },
+    { id:'r11', goalId:'g2', date:d(-4), amount:22, minutes:35, isBackfill:false, createdAt:now },
+    { id:'r12', goalId:'g2', date:d(-5), amount:15, minutes:20, isBackfill:true, createdAt:now },
+    { id:'r13', goalId:'g2', date:d(-6), amount:20, minutes:30, isBackfill:false, createdAt:now },
+    // Goal 3: Python 入门课 - 7 records, missed yesterday and day-2 (broken streak)
+    { id:'r14', goalId:'g3', date:d(-3), amount:1, minutes:45, isBackfill:false, createdAt:now },
+    { id:'r15', goalId:'g3', date:d(-4), amount:1, minutes:50, isBackfill:false, createdAt:now },
+    { id:'r16', goalId:'g3', date:d(-5), amount:1, minutes:40, isBackfill:true, createdAt:now },
+    { id:'r17', goalId:'g3', date:d(-6), amount:1, minutes:55, isBackfill:false, createdAt:now },
+    { id:'r18', goalId:'g3', date:d(-7), amount:1, minutes:35, isBackfill:false, createdAt:now },
+    { id:'r19', goalId:'g3', date:d(-8), amount:1, minutes:45, isBackfill:false, createdAt:now },
+    { id:'r20', goalId:'g3', date:d(-9), amount:1, minutes:40, isBackfill:false, createdAt:now }
+  ];
+  
+  state.reviews = [
+    { id:'rv1', date:d(-1), goalId:'g1', what:'昨天背了 35 个，比前天少。晚上刷手机到 10 点才睡，精力下降导致记不住。', why:'手机放在手边，忍不住点开短视频。', fix:'把手机放到客厅充电，书桌只留单词本和笔。', back:'今晚照做，看能否回到 40+/天。', isExample:true, createdAt:now },
+    { id:'rv2', date:d(-2), goalId:'g2', what:'读《人类简史》20 页，但中间走神两次，进度偏慢。', why:'环境有电视声干扰，注意力被拉走。', fix:'戴上降噪耳机，用有声书辅助跟读。', back:'下次阅读时启用，记录专注时长是否提升。', isExample:true, createdAt:now }
+  ];
+  
+  state.weekly = {};
+  saveAll();
+  save(ST.version, DATA_VERSION);
+}
+
+// =====================================================
+// Section 12: Event Handling
+// =====================================================
+var pendingImportData = null;
+var selectedColor = 'purple';
+
+document.addEventListener('click', function(e) {
+  var el = e.target.closest('[data-action]');
+  if (!el) return;
+  var action = el.dataset.action;
+  
+  switch(action) {
+    case 'close-modal':
+    case 'close-modal-bg':
+      closeModal();
+      break;
+    
+    case 'new-goal':
+      showGoalModal(null);
+      break;
+    
+    case 'edit-goal':
+      showGoalModal(el.dataset.goalId);
+      break;
+    
+    case 'delete-goal':
+      showDeleteGoalModal(el.dataset.goalId);
+      break;
+    
+    case 'confirm-delete-goal':
+      deleteGoal(el.dataset.goalId);
+      closeModal();
+      break;
+    
+    case 'save-goal': {
+      var name = document.getElementById('f_name').value.trim();
+      var unit = document.getElementById('f_unit').value.trim();
+      var total = document.getElementById('f_total').value.trim();
+      var deadline = document.getElementById('f_deadline').value;
+      var obstacle = document.getElementById('f_obstacle').value.trim();
+      var countermeasure = document.getElementById('f_countermeasure').value.trim();
+      
+      if (!name) { toast('请输入目标名称', 'error'); return; }
+      if (!unit) { toast('请输入单位', 'error'); return; }
+      if (!total || parseInt(total) < 1) { toast('请输入有效的总量', 'error'); return; }
+      if (!deadline) { toast('请选择截止日期', 'error'); return; }
+      
+      var data = { name:name, unit:unit, total:total, deadline:deadline, color:selectedColor, obstacle:obstacle, countermeasure:countermeasure };
+      
+      if (el.dataset.goalId) {
+        updateGoal(el.dataset.goalId, data);
+      } else {
+        createGoal(data);
+      }
+      closeModal();
+      break;
+    }
+    
+    case 'quick-checkin': {
+      var gid = el.dataset.goalId;
+      var amtEl = document.querySelector('[data-role=quick-amt][data-goal-id="' + gid + '"]');
+      var minEl = document.querySelector('[data-role=quick-min][data-goal-id="' + gid + '"]');
+      var amt = amtEl ? amtEl.value : 0;
+      var mins = minEl ? minEl.value : 0;
+      if (!amt || parseInt(amt) < 0) { toast('请输入有效数量', 'error'); return; }
+      checkIn(gid, amt, mins, todayStr());
+      break;
+    }
+    
+    case 'quick-checkin-goal':
+      showCheckInModal(el.dataset.goalId);
+      break;
+    
+    case 'detailed-checkin':
+      showCheckInModal(el.dataset.goalId);
+      break;
+    
+    case 'confirm-checkin': {
+      var gid2 = el.dataset.goalId;
+      var date = document.getElementById('c_date').value;
+      var amt2 = document.getElementById('c_amount').value;
+      var mins2 = document.getElementById('c_minutes').value;
+      if (!amt2 || parseInt(amt2) < 0) { toast('请输入有效数量', 'error'); return; }
+      if (parseInt(amt2) === 0) { toast('数量不能为0', 'error'); return; }
+      checkIn(gid2, amt2, mins2, date);
+      closeModal();
+      break;
+    }
+    
+    case 'delete-record':
+      deleteRecord(el.dataset.recordId);
+      break;
+    
+    case 'export-json':
+      exportJSON();
+      break;
+    
+    case 'import-json': {
+      var input = document.createElement('input');
+      input.type = 'file';
+      input.accept = '.json';
+      input.onchange = function(ev) {
+        var file = ev.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function() {
+          try {
+            var data = JSON.parse(reader.result);
+            if (!data.goals && !data.records) {
+              toast('文件格式不正确', 'error');
+              return;
+            }
+            pendingImportData = data;
+            showImportConfirm(data);
+          } catch(err) {
+            toast('文件解析失败', 'error');
+          }
+        };
+        reader.readAsText(file);
+      };
+      input.click();
+      break;
+    }
+    
+    case 'confirm-import':
+      if (pendingImportData) {
+        importJSON(pendingImportData);
+        pendingImportData = null;
+      }
+      closeModal();
+      break;
+    
+    case 'migrate-data':
+      migrateData();
+      break;
+    
+    case 'clear-examples':
+      clearExamples();
+      break;
+    
+    case 'clear-all': {
+      var confirmText = document.getElementById('clearConfirmInput').value.trim();
+      if (confirmText !== '清空') {
+        toast('请输入"清空"二字以确认', 'error');
+        return;
+      }
+      clearAll();
+      break;
+    }
+    
+    case 'save-weekly':
+      saveWeekly(el.dataset.week);
+      break;
+    
+    case 'generate-report':
+      generateReport(el.dataset.week);
+      break;
+    
+    case 'copy-report': {
+      var text = document.getElementById('reportText').textContent;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(function() {
+          toast('已复制到剪贴板', 'success');
+        }).catch(function() {
+          toast('复制失败，请手动选择文本复制', 'error');
+        });
+      } else {
+        // Fallback
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); toast('已复制', 'success'); }
+        catch(err) { toast('复制失败', 'error'); }
+        ta.remove();
+      }
+      break;
+    }
+    
+    case 'prev-week':
+      state.weekOffset--;
+      renderTab();
+      break;
+    
+    case 'next-week':
+      if (state.weekOffset < 0) {
+        state.weekOffset++;
+        renderTab();
+      }
+      break;
+    
+    case 'current-week':
+      state.weekOffset = 0;
+      renderTab();
+      break;
+    
+    case 'new-review':
+      showReviewModal(null);
+      break;
+    
+    case 'edit-review':
+      showReviewModal(el.dataset.reviewId);
+      break;
+    
+    case 'delete-review':
+      showDeleteReviewModal(el.dataset.reviewId);
+      break;
+    
+    case 'confirm-delete-review':
+      deleteReview(el.dataset.reviewId);
+      closeModal();
+      break;
+    
+    case 'save-review':
+      saveReview(el.dataset.reviewId);
+      break;
+    
+    case 'generate-daily':
+      generateDailyBriefing();
+      break;
+    
+    case 'copy-daily': {
+      var dt = document.getElementById('dailyText');
+      var txt = dt ? dt.textContent : '';
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(txt).then(function() { toast('已复制到剪贴板', 'success'); }).catch(function() { toast('复制失败，请手动复制', 'error'); });
+      } else {
+        var ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); toast('已复制', 'success'); } catch(err) { toast('复制失败', 'error'); }
+        ta.remove();
+      }
+      break;
+    }
+    
+    case 'deploy':
+      toast('请在对话中告诉我"部署"，我来帮你生成手机可访问的链接', 'info');
+      break;
+  }
+});
+
+// Color picker
+document.addEventListener('click', function(e) {
+  var dot = e.target.closest('.color-dot');
+  if (!dot) return;
+  selectedColor = dot.dataset.color;
+  document.querySelectorAll('.color-dot').forEach(function(d) { d.classList.remove('selected'); });
+  dot.classList.add('selected');
+});
+
+// Tab switching
+document.addEventListener('click', function(e) {
+  var navItem = e.target.closest('[data-tab]');
+  if (!navItem) return;
+  state.activeTab = navItem.dataset.tab;
+  if (state.activeTab === 'weekly') state.weekOffset = 0;
+  render();
+});
+
+// Weekly field auto-save
+document.addEventListener('input', function(e) {
+  if (e.target.dataset && e.target.dataset.role === 'week-field') {
+    // Debounced save could be added here, but for now we save on blur
+  }
+});
+
+document.addEventListener('blur', function(e) {
+  if (e.target.dataset && e.target.dataset.role === 'week-field') {
+    // Auto-save weekly fields
+    var weekStart = getMonday(dateOffset(state.weekOffset * 7));
+    var ws = fmtDate(weekStart);
+    var wr = state.weekly[ws] || {};
+    wr[e.target.dataset.field] = e.target.value;
+    state.weekly[ws] = wr;
+    save(ST.weekly, state.weekly);
+  }
+}, true);
+
+// =====================================================
+// Section 13: Init
+// =====================================================
+function init() {
+  if (state.goals === null || state.records === null) {
+    initPresetData();
+  } else {
+    // Ensure weekly exists
+    if (!state.weekly) state.weekly = {};
+    // Run migration if needed
+    var v = load(ST.version, 0);
+    if (v < DATA_VERSION) {
+      migrateData();
+    }
+  }
+  render();
+}
+
+init();
+</script>
+</body>
+</html>
