@@ -1251,7 +1251,7 @@ function renderSettings() {
 // =====================================================
 function showModal(html) {
   document.getElementById('modalRoot').innerHTML = 
-    '<div class="modal-overlay" data-action="close-modal-bg"><div class="modal-box" onclick="event.stopPropagation()">' + html + '</div></div>';
+    '<div class="modal-overlay" data-action="close-modal-bg"><div class="modal-box">' + html + '</div></div>';
 }
 
 function closeModal() {
@@ -1839,7 +1839,11 @@ document.addEventListener('click', function(e) {
   
   switch(action) {
     case 'close-modal':
+      closeModal();
+      break;
+    
     case 'close-modal-bg':
+      if (e.target !== el) return; // 只有点黑色背景本身才关闭，点弹窗内容不关闭
       closeModal();
       break;
     
