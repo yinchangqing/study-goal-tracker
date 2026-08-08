@@ -1652,9 +1652,7 @@ function showReviewModal(reviewId) {
     var sel = (rv && rv.goalId === g.id) ? ' selected' : '';
     return '<option value="' + g.id + '"' + sel + '>' + esc(g.name) + '</option>';
   }).join('');
-  var html = '';
-  html += '<div class="modal-overlay" data-action="close-modal-bg"><div class="modal-box">';
-  html += '<div class="modal-head"><div class="modal-title">' + (isEdit ? '编辑复盘' : '写复盘') + '</div><button class="modal-close" data-action="close-modal">' + IC.close + '</button></div>';
+  var html = '<div class="modal-head"><div class="modal-title">' + (isEdit ? '编辑复盘' : '写复盘') + '</div><button class="modal-close" data-action="close-modal">' + IC.close + '</button></div>';
   html += '<div class="modal-body">';
   html += '<div class="form-row"><div class="form-group" style="flex:1"><div class="form-label">日期</div><input type="date" class="form-input" id="rv_date" value="' + dateVal + '" min="' + minD + '" max="' + maxD + '"><div class="form-hint">可补记最近 6 天</div></div>';
   html += '<div class="form-group" style="flex:1"><div class="form-label">关联目标（选填）</div><select class="form-select" id="rv_goal">' + goalOpts + '</select></div></div>';
@@ -1664,7 +1662,6 @@ function showReviewModal(reviewId) {
   html += '<div class="form-group"><div class="form-label">回测应用</div><textarea class="form-textarea" id="rv_back" placeholder="类似情况再出现时，用这条措施回测验证效果" style="min-height:64px">' + (rv ? esc(rv.back) : '') + '</textarea></div>';
   html += '</div>';
   html += '<div class="modal-foot"><button class="btn btn-ghost" data-action="close-modal">取消</button><button class="btn btn-primary" data-action="save-review" data-review-id="' + (reviewId || '') + '">' + (isEdit ? '保存' : '保存复盘') + '</button></div>';
-  html += '</div></div>';
   showModal(html);
 }
 
@@ -1690,12 +1687,10 @@ function saveReview(reviewId) {
 }
 
 function showDeleteReviewModal(reviewId) {
-  var html = '';
-  html += '<div class="modal-overlay" data-action="close-modal-bg"><div class="modal-box"><div class="modal-head"><div class="modal-title">删除复盘</div>';
+  var html = '<div class="modal-head"><div class="modal-title">删除复盘</div>';
   html += '<button class="modal-close" data-action="close-modal">' + IC.close + '</button></div>';
   html += '<div class="modal-body"><p>确定删除这条复盘记录吗？此操作不可撤销。</p></div>';
   html += '<div class="modal-foot"><button class="btn btn-ghost" data-action="close-modal">取消</button><button class="btn btn-danger" data-action="confirm-delete-review" data-review-id="' + reviewId + '">删除</button></div>';
-  html += '</div></div>';
   showModal(html);
 }
 
